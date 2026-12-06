@@ -1,0 +1,2644 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============ USERS & SESSION ============
+
+// المستخدم — حساب عضو أكوان وبياناته الأساسية وعلاقاته بكل أقسام المنصة (النشر، المالية، الغرف، الحقوق)
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  role          String   @default("RESEARCHER") // RESEARCHER | ADMIN
+  headline      String?
+  bio           String?
+  verified      Boolean  @default(false) // مستوى توكيد الهوية
+  phone         String?  // بصيغة دولية موحدة +9665XXXXXXXX
+  phoneVerified Boolean  @default(false) // توكيد رقم الهاتف عبر رمز تحقق
+  // كلمة المرور المُدغمة scrypt بصيغة «scrypt$salt$hash» — null: حساب بلا كلمة مرور (دخول بالهاتف/اجتماعي)
+  passwordHash  String?
+  // مزوّد إنشاء الحساب: local (بريد وكلمة مرور) | twitter | facebook | phone — للعرض في الملف والدخول الاجتماعي التجريبي
+  provider      String   @default("local")
+  // رمز PIN سداسي فريد لكل مستخدم — مفتاح إضافة جهة اتصال أو دعوة لمكالمة (يُوزّع تلقائياً)
+  pin           String?  @unique
+  // إخفاء الملف الشخصي عن الجهات التي لم تتم الموافقة عليها (غير جهات الاتصال المعتمدة)
+  profileHidden Boolean  @default(false)
+  // ==== الهوية الاجتماعية (#ب — القائمة المنسدلة والملف التفاعلي) ====
+  // اسم المستخدم الفريد — مفتاح البحث والإضافة والرابط العام للملف؛ ASCII فقط و 3-24 حرفاً
+  username      String?  @unique
+  // صورة العرض ومصغّرها للقوائم والمحادثات — تُعالَج sharp وتُخزن تحت /uploads/avatars
+  avatarUrl     String?
+  avatarThumb   String?
+  // رمز الدعوة المنفصل — ليس رمز الدخول ولا PIN المحفظة: مفتاح العثور علي وإضافتك
+  // قابل للتجديد والإلغاء، ويُحكم بالسماح بالعثور عبره (allowInviteSearch)
+  inviteCode      String? @unique
+  allowInviteSearch Boolean @default(true)
+  // الفيديو التعريفي القصير وموصله ومن يستطيع مشاهدته
+  introVideoUrl       String?
+  introVideoDesc      String?
+  introVideoVisibility String @default("PUBLIC") // PUBLIC | CONTACTS | PRIVATE
+  // تفضيلات التواصل — من يستطيع مراسلتي/الاتصال بي ومن أي فئة
+  messagePref  String  @default("CONTACTS") // CONTACTS | FOLLOWERS | ALL | NONE
+  callPref     String  @default("CONTACTS") // CONTACTS | FOLLOWERS | ALL | NONE
+  callsEnabled Boolean @default(true)        // إيقاف استقبال المكالمات كلياً
+  interestsPublic Boolean @default(true)      // عرض قائمة اهتماماتي على ملفي
+  // عرض الإنجازات والشهادات (الدرجات والاختبارات) على ملفي للعامة — قرار المستخدم حصراً
+  achievementsPublic Boolean @default(false)
+  // أقسام الملف الظاهرة — CSV من مفاتيح الأقسام الاختيارية (works/stories/meetings/
+  // achievements/interests/researchers/activity/video) التي أختار إظهارها كأيقونات
+  // صغيرة حول صورة ملفي وعبر أسهم التنقل — null/فارغ = كلها مخفية افتراضياً
+  profileSections String?
+  // ==== بيانات المتعلم — تظهر في ورقة النتائج الرسمية عند توفرها ====
+  age         Int?     // العمر بالسنوات (3..120)
+  gradeLevel  String?  // المرحلة/الصف الدراسي — نص حر حتى 60 حرفاً
+  schoolName  String?  // اسم المدرسة أو المؤسسة التعليمية — حتى 120 حرفاً
+  // عملة المستخدم المفضلة — الرصيد يعرض بها والسحب يُطلب بها افتراضياً (ISO 4217)
+  currency     String  @default("SAR")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  contactsOwned Contact[] @relation("contactOwner")
+  contactsOf    Contact[] @relation("contactEntry")
+  phoneOtps     PhoneOtp[]
+  groupCalls    GroupCall[]
+  agentMemories AgentMemory[]
+  akwanThreads  AkwanThread[]
+  akwanRuns     AkwanSkillRun[]
+  adminPerms    AdminPermission[] @relation("adminPerms")
+  adminAudit    AdminAuditLog[]   @relation("adminAuditActor")
+  transfersSent     WalletTransfer[] @relation("transfersSent")
+  transfersReceived WalletTransfer[] @relation("transfersReceived")
+  walletGuard       WalletGuard?
+
+  // المتابعة — المتابِعون الذين يتتبعون هذا الملف + الملفات التي يتابعها هذا العضو
+  followers Follow[] @relation("followsIn")
+  following Follow[] @relation("followsOut")
+
+  // ==== المحفظة الموحدة والدفتر المالي ====
+  walletAccount WalletAccount?
+  ledger        WalletLedger[]
+  deposits      Deposit[]
+
+  // ==== الوسائط الاجتماعية ====
+  stories           ProfileStory[]
+  storyViews        StoryView[]
+  interests         UserInterest[]
+  shelf             UserBook[]
+  favoriteResearchers FavoriteResearcher[] @relation("interestOwner")
+  researcherOf      FavoriteResearcher[]  @relation("researcherSubject")
+
+  // ==== المطابقة والتوصيات ====
+  matchesFor   UserMatch[] @relation("matchSubject")
+  matchesOf    UserMatch[] @relation("matchCandidate")
+  bookRecs     BookRecommendation[]
+  recEvents    RecommendationEvent[]
+  recFeedback  RecommendationFeedback[]
+
+  // ==== الحظر والإبلاغ وطلبات الاتصال وصلاحياته ====
+  blocksOwned  BlockUser[] @relation("blocker")
+  blocksOf     BlockUser[] @relation("blocked")
+
+  // ==== مراقبة الحالة المباشرة «راقبه» — الطلبات الصادرة والواردة ====
+  observationsMade  ObservationRequest[] @relation("observeRequestsMade")
+  observationsOfMe  ObservationRequest[] @relation("observeRequestsOfMe")
+  reportsFiled UserReport[]
+  callPermissions CallPermission[]
+  callRequestsMade    CallRequest[] @relation("callCaller")
+  callRequestsInbox   CallRequest[] @relation("callTarget")
+  messageReadStates   MessageReadState[]
+  threadPrefs         ThreadPref[]
+  contactSettings     ContactSettings?
+  contactSecurityEvents ContactSecurityEvent[] @relation("contactActor")
+
+  ownedProjects        PublishingProject[]
+  collaborations       PublishingCollaborator[]
+  comments             PublishingComment[]
+  consents             AuthorConsent[]
+  ownershipShares      AuthorOwnershipShare[]
+  royaltyTransactions  RoyaltyTransaction[]
+  earnings             AuthorEarnings?
+  purchases            MarketSale[]
+  reviews              BookReview[]
+  accessGrants         DigitalAccessGrant[]
+  downloads            DownloadRecord[]
+  claims               CopyrightClaim[]
+  copyrightReviews     CopyrightReviewRecord[]
+  alerts               PublishingAlert[]
+  withdrawals          WithdrawalRequest[]
+  payoutMethods        PayoutMethod[]
+  invoices             Invoice[]
+  reviewEvents         ReviewEvent[]
+  versions             PublishingVersion[]
+  exports              PublishingExport[]
+}
+
+// ============ PUBLISHING STUDIO CORE (#28) ============
+
+// مشروع الكتاب — جوهر استديو النشر: البيانات الوصفية والمحتوى والتصميم والحالة حتى النشر
+model PublishingProject {
+  id             String    @id @default(cuid())
+  ownerId        String
+  title          String
+  subtitle       String?
+  description    String?
+  category       String?
+  keywords       String? // مفصولة بفواصل
+  language       String    @default("ar") // ar | en
+  direction      String    @default("RTL") // RTL | LTR
+  status         String    @default("DRAFT") // DRAFT | IN_REVIEW | NEEDS_REVISION | PUBLISHED | SUSPENDED | ARCHIVED
+  wordCount      Int       @default(0)
+  completion     Int       @default(0) // 0..100
+  price          Float     @default(0)
+  currency       String    @default("SAR")
+  coverConfig    String?   // JSON تصميم الغلاف الأمامي
+  backCoverConfig String?  // JSON تصميم الغلاف الخلفي
+  frontMatter    String?   // JSON { titlePage, copyrightPage, dedication, introduction, acknowledgments }
+  layoutConfig   String?   // JSON { fontFamily, fontSize, lineHeight, margin, pageSize, pageNumbers }
+  aiCoverUrl     String?
+  importSource   String?   // JSON info about imported document
+  reviewNotes    String?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  owner          User                  @relation(fields: [ownerId], references: [id])
+  chapters       PublishingChapter[]
+  versions       PublishingVersion[]
+  collaborators  PublishingCollaborator[]
+  comments       PublishingComment[]
+  exports        PublishingExport[]
+  rights         AuthorRights?
+  collaboration  AuthorCollaboration?
+  consents       AuthorConsent[]
+  royaltyAgreement RoyaltyAgreement?
+  licenseAgreement BookLicenseAgreement?
+  previewSettings BookPreviewSettings?
+  previewFile    BookPreviewFile?
+  sales          MarketSale[]
+  reviews        BookReview[]
+  claims         CopyrightClaim[]
+  alerts         PublishingAlert[]
+  reviewEvents   ReviewEvent[]
+  accessGrants   DigitalAccessGrant[]
+  royaltyTransactions RoyaltyTransaction[]
+  userBooks          UserBook[]
+  bookRecommendations BookRecommendation[]
+  template       PublishingTemplate?  @relation(fields: [templateId], references: [id])
+  templateId     String?
+  // كتاب تجريبي (Sandbox) — بيانات عرض واضحة العلامة، تُعاد توليدها دون مساس ببيانات المستخدمين الحقيقيين
+  isDemo         Boolean  @default(false)
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([isDemo])
+}
+
+// فصل من فصول الكتاب — محتوى HTML غني بترتيب وعدد كلمات وحالة إكمال
+model PublishingChapter {
+  id         String   @id @default(cuid())
+  projectId  String
+  title      String
+  content    String   @default("") // HTML غني
+  order      Int      @default(0)
+  wordCount  Int      @default(0)
+  status     String   @default("DRAFT") // DRAFT | COMPLETE
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project    PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions   PublishingVersion[]
+  comments   PublishingComment[]
+
+  @@index([projectId])
+}
+
+// قالب نظام جاهز (تخطيط أو غلاف) — يُزرع في seed.ts ويمكن ربطه بمشروع واحد
+model PublishingTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String
+  description String?
+  type        String   @default("LAYOUT") // COVER | LAYOUT
+  config      String   // JSON
+  isSystem    Boolean  @default(false)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+
+  projects    PublishingProject[]
+}
+
+// نسخة محفوظة (Snapshot) من محتوى المشروع أو الفصل — لأرشفة التعديلات والرجوع بها
+model PublishingVersion {
+  id        String   @id @default(cuid())
+  projectId String
+  chapterId String?
+  versionNo Int
+  label     String?
+  snapshot  String   // لقطة JSON للمحتوى
+  createdBy String
+  createdAt DateTime @default(now())
+
+  project   PublishingProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter   PublishingChapter?  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  author    User                @relation(fields: [createdBy], references: [id])
+
+  @@index([projectId])
+}
+
+// متعاون على كتاب — دوره ونسبة الملكية ونسبة الربح وصلاحياته وحالة دعوته
+model PublishingCollaborator {
+  id            String    @id @default(cuid())
+  projectId     String
+  userId        String
+  role          String    @default("AUTHOR") // AUTHOR | EDITOR | REVIEWER | TRANSLATOR
+  sharePercent  Float     @default(0) // ownership %
+  profitPercent Float     @default(0) // earnings %
+  canEdit       Boolean   @default(false)
+  canPublish    Boolean   @default(false)
+  status        String    @default("INVITED") // INVITED | ACTIVE | DECLINED
+  note          String?
+  invitedAt     DateTime  @default(now())
+  respondedAt   DateTime?
+
+  project   PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+}
+
+// تعليق مراجعة على المشروع أو فصل معين — يُعلَّم مُنجزاً عند معالجته
+model PublishingComment {
+  id        String   @id @default(cuid())
+  projectId String
+  chapterId String?
+  userId    String
+  body      String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  project   PublishingProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter   PublishingChapter? @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id])
+
+  @@index([projectId])
+}
+
+// سجل عملية تصدير — الصيغة ومسار الملف وحجمه والعلامة المائية وحالة المعالجة
+model PublishingExport {
+  id         String   @id @default(cuid())
+  projectId  String
+  createdBy  String
+  format     String   // PDF | EPUB | DOCX | HTML
+  filePath   String?
+  sizeBytes  Int      @default(0)
+  watermark  String?
+  status     String   @default("PROCESSING") // PROCESSING | READY | FAILED
+  error      String?
+  createdAt  DateTime @default(now())
+
+  project    PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user       User              @relation(fields: [createdBy], references: [id])
+
+  @@index([projectId])
+}
+
+// ============ BOOK PREVIEW (#29) ============
+
+// إعدادات المعاينة المجانية للكتاب (#29) — عدد الصفحات أو النسبة والأقسام المستثناة
+model BookPreviewSettings {
+  id             String   @id @default(cuid())
+  projectId      String   @unique
+  enabled        Boolean  @default(true)
+  freePageCount  Int      @default(5)
+  previewPercent Int      @default(10)
+  allowIntroToc  Boolean  @default(true)
+  specificPages  String?  // مصفوفة JSON لأرقام صفحات محددة
+  excludedChapterIds String? // مصفوفة JSON لمعرّفات فصول مستثناة
+  note           String?
+  updatedAt      DateTime @updatedAt
+
+  project        PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// لقطة صفحات المعاينة المولدة مسبقاً — حتى لا يُعاد تقسيم الكتاب في كل طلب
+model BookPreviewFile {
+  id             String   @id @default(cuid())
+  projectId      String   @unique
+  pages          String   // JSON [{pageNo, chapterTitle, html}]
+  totalBookPages Int
+  generatedAt    DateTime @default(now())
+
+  project        PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ============ LICENSING (#31) ============
+
+// نوع ترخيص رقمي (#31) — حد الأجهزة والطباعة والاقتباس والمؤسسية (تُزرع في seed.ts)
+model BookLicenseType {
+  id             String  @id @default(cuid())
+  code           String  @unique
+  nameAr         String
+  nameEn         String
+  descriptionAr  String
+  maxDevices     Int     @default(1)
+  allowPrint     Boolean @default(false)
+  allowQuotes    Boolean @default(true)
+  institutional  Boolean @default(false)
+  isSystem       Boolean @default(false)
+  active         Boolean @default(true)
+
+  agreements     BookLicenseAgreement[]
+  grants         DigitalAccessGrant[]
+}
+
+// اتفاقية ترخيص كتاب معين — تربط المشروع بنوع ترخيص وشروط عربية اختيارية
+model BookLicenseAgreement {
+  id           String   @id @default(cuid())
+  projectId    String   @unique
+  licenseTypeId String
+  termsAr      String?
+  createdAt    DateTime @default(now())
+
+  project      PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  licenseType  BookLicenseType   @relation(fields: [licenseTypeId], references: [id])
+}
+
+// ============ AUTHOR RIGHTS (#30) ============
+
+// حقوق التأليف للكتاب (#30) — صاحب الحق ونوع الملكية والصلاحيات وحالة التوثيق
+model AuthorRights {
+  id                String   @id @default(cuid())
+  projectId         String   @unique
+  rightsHolderName  String
+  ipType            String   @default("COPYRIGHT") // COPYRIGHT | CC_BY | CC_BY_NC | CC0 | PUBLIC_DOMAIN | CUSTOM
+  distributionRights Boolean @default(true)
+  digitalRights     Boolean  @default(true)
+  printRights       Boolean  @default(false)
+  licenseNotes      String?
+  reuseTerms        String?
+  refundPolicy      String?
+  registrationNo    String?
+  status            String   @default("PENDING") // PENDING | VERIFIED | DISPUTED
+  verifiedAt        DateTime?
+  updatedAt         DateTime @updatedAt
+
+  project           PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// اتفاق تأليف مشترك على مستوى الكتاب — شروطه وحالته (مسودة/موقّع/معدّل)
+model AuthorCollaboration {
+  id         String   @id @default(cuid())
+  projectId  String   @unique
+  title      String   @default("اتفاق تأليف مشترك")
+  terms      String?
+  status     String   @default("DRAFT") // DRAFT | SIGNED | AMENDED
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project    PublishingProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  shares     AuthorOwnershipShare[]
+  consents   AuthorConsent[]
+}
+
+// حصة مؤلف في اتفاق التأليف المشترك — نسبة الملكية ونسبة الربح
+model AuthorOwnershipShare {
+  id                String  @id @default(cuid())
+  collaborationId   String
+  userId            String
+  role              String  @default("AUTHOR")
+  ownershipPercent  Float
+  profitPercent     Float
+  createdAt         DateTime @default(now())
+
+  collaboration AuthorCollaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  user          User                @relation(fields: [userId], references: [id])
+
+  @@unique([collaborationId, userId])
+}
+
+// موافقة موثقة من مؤلف على قرار (نشر/أرباح/حقوق/تعديل اتفاق) مع نسخة المستند وزمن الموافقة
+model AuthorConsent {
+  id              String   @id @default(cuid())
+  projectId       String
+  collaborationId String?
+  userId          String
+  consentType     String   // PUBLISH_AGREEMENT | ROYALTY | RIGHTS | AMENDMENT
+  documentVersion Int      @default(1)
+  decision        String   @default("PENDING") // GRANTED | REJECTED | PENDING
+  note            String?
+  ip              String?
+  consentedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  project      PublishingProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  collaboration AuthorCollaboration? @relation(fields: [collaborationId], references: [id])
+  user         User                 @relation(fields: [userId], references: [id])
+
+  @@index([projectId])
+}
+
+// اتفاقية توزيع أرباح الكتاب — عمولة المنصة ولقطة الحصص عند النشر وحالة القفل
+// يحتسبها محرك التوزيع src/lib/royalty.ts عند كل عملية بيع
+model RoyaltyAgreement {
+  id                 String   @id @default(cuid())
+  projectId          String   @unique
+  platformFeePercent Float    @default(15) // عمولة المنصة الافتراضية — سياسة ١٥٪ المعتمدة
+  version            Int      @default(1)
+  sharesSnapshot     String?  // JSON لحصص الاتفاق وقت النشر
+  status             String   @default("ACTIVE") // ACTIVE | LOCKED | SUPERSEDED
+  lockedAt           DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  project            PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  transactions       RoyaltyTransaction[]
+}
+
+// ============ ROYALTIES & FINANCE (#32) ============
+
+// قيد توزيع لكل مستفيد من عملية بيع — الإجمالي والعمولة والصافي وحالة القيد (دفتر يومية قابل للتدقيق)
+model RoyaltyTransaction {
+  id                String   @id @default(cuid())
+  saleId            String
+  agreementId       String
+  projectId         String
+  beneficiaryId     String
+  sharePercent      Float    // نسبة الملكية الموثقة — تمييزاً عن profitPercent لنفس المستفيد
+  grossAmount       Float
+  platformFeeAmount Float
+  netAmount         Float
+  status            String   @default("PENDING") // PENDING | AVAILABLE | REVERSED
+  reversalOf        String?  // معرّف القيد الأصلي عند القيود العكسية للاسترداد
+  note              String?
+  createdAt         DateTime @default(now())
+
+  agreement   RoyaltyAgreement  @relation(fields: [agreementId], references: [id])
+  project     PublishingProject @relation(fields: [projectId], references: [id])
+  beneficiary User              @relation(fields: [beneficiaryId], references: [id])
+
+  @@index([beneficiaryId])
+  @@index([saleId])
+}
+
+// دفتر أرباح المؤلف — الرصيد المتاح والمعلق وإجمالي المكتسب والمسحوب (سجل واحد لكل مستخدم)
+model AuthorEarnings {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  availableBalance Float   @default(0)
+  pendingBalance  Float    @default(0)
+  totalEarned     Float    @default(0)
+  totalWithdrawn  Float    @default(0)
+  updatedAt       DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id])
+  withdrawals WithdrawalRequest[]
+}
+
+// تحويل بين محافظ الأعضاء — خصم وإضافة ذريان داخل معاملة واحدة، مع مفتاح
+// عدم تكرار clientTxId (idempotency) يمنع الخصم المزدوج عند الضغط المتكرر
+model WalletTransfer {
+  id         String   @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  amount     Float
+  note       String?
+  status     String   @default("COMPLETED") // COMPLETED — المعاملة الناقصة تُرفض ولا تُسجّل
+  clientTxId String?  @unique // مفتاح عدم التكرار من العميل — نفس المفتاح يعيد نفس العملية
+  createdAt  DateTime @default(now())
+
+  fromUser User @relation("transfersSent", fields: [fromUserId], references: [id])
+  toUser   User @relation("transfersReceived", fields: [toUserId], references: [id])
+
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([createdAt])
+}
+
+// نطاق حماية المحفظة المنفصل — رمز PIN سداسي مستقل تماماً عن كلمة مرور تسجيل الدخول
+// يُسجَّل مرة واحدة عند أول فتح للمحفظة، ويُطلب من جديد في كل جلسة جديدة،
+// وتُقفل المحفظة مؤقتاً بعد المحاولات الفاشلة المتكررة — معلومات المحفظة لا تُعاد
+// من أي مسار ما لم يُفتح هذا النطاق حتى لو كانت جلسة التطبيق قائمة
+model WalletGuard {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  pinHash     String    // «scrypt$salt$hash» — مدغم مستقل بملحه الخاص عن كلمة المرور
+  failedCount Int       @default(0) // محاولات فاشلة متتالية — 5 محاولات تقفل الرمز مؤقتاً
+  lockedUntil DateTime? // نهاية القفل المؤقت بعد تجاوز المحاولات المسموحة
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// عملية بيع في أكوان ماركت — المبالغ وطريقة الدفع ومرجعه ومفتاح عدم التكرار
+model MarketSale {
+  id                String   @id @default(cuid())
+  bookId            String
+  buyerId           String
+  grossAmount       Float
+  platformFeePercent Float
+  platformFeeAmount Float
+  netAmount         Float
+  paymentMethod     String   @default("SANDBOX")
+  paymentRef        String   @unique // مرجع الدفع من المزود
+  idempotencyKey    String   @unique // مفتاح عدم التكرار — يمنع توزيع الأرباح مرتين لنفس العملية
+  status            String   @default("PAID") // PAID | REFUNDED | DISPUTED
+  refundedAt        DateTime?
+  createdAt         DateTime @default(now())
+
+  book   PublishingProject    @relation(fields: [bookId], references: [id])
+  buyer  User                 @relation(fields: [buyerId], references: [id])
+  grant  DigitalAccessGrant?
+  invoice Invoice?
+
+  @@index([bookId])
+  @@index([buyerId])
+}
+
+// فاتورة رقمية تُصدر تلقائياً مع كل عملية بيع ناجحة في أكوان ماركت —
+// الضريبة مشمولة في السعر (السعر المعروض يشمل ضريبة القيمة المضافة 15%)
+// وتفكك في الفاتورة للعرض فقط دون المساس بمحرك الأرباح
+model Invoice {
+  id            String    @id @default(cuid())
+  number        String    @unique // رقم تسلسلي بصيغة AKW-YYYY-NNNN
+  saleId        String    @unique // فاتورة واحدة لكل عملية بيع
+  buyerId       String
+  issueDate     DateTime  @default(now())
+  status        String    @default("PAID") // PAID مدفوعة | CREDITED مُستردة بإشعار دائن
+  currency      String    @default("SAR")
+  total         Float     // ما دفعه المشتري فعلاً (شامل الضريبة)
+  vatPercent    Float     @default(15) // نسبة ضريبة القيمة المضافة
+  vatAmount     Float     // مبلغ الضريبة (total − subtotal) للعرض فقط
+  subtotal      Float     // الصافي قبل الضريبة (total / 1.15)
+  platformFee   Float     // عمولة المنصة لقيد التدقيق
+  netToAuthors  Float     // صافي مستحقات أصحاب الحقوق
+  snapshot      String    @default("{}") // لقطة JSON: اسم الكتاب، المشتري، طريقة الدفع، مرجعها
+  creditNoteRef String?   // رقم الإشعار الدائن عند الاسترداد (CN-…)
+  creditedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  sale  MarketSale @relation(fields: [saleId], references: [id])
+  buyer User       @relation(fields: [buyerId], references: [id])
+
+  @@index([buyerId])
+  @@index([saleId])
+}
+
+// تقييم قارئ للكتاب — نجوم وتعليق، تقييم واحد لكل مستخدم على الكتاب الواحد
+model BookReview {
+  id        String   @id @default(cuid())
+  bookId    String
+  userId    String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  book  PublishingProject @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user  User              @relation(fields: [userId], references: [id])
+
+  @@unique([bookId, userId])
+}
+
+// طلب سحب من أرباح المؤلف — المبلغ والطريقة ووسيلة الاستلام المحفوظة وحالة المعالجة
+model WithdrawalRequest {
+  id               String    @id @default(cuid())
+  userId           String
+  amount           Float
+  method           String    @default("SANDBOX") // BANK | PAYPAL | MASTERCARD | SANDBOX
+  payoutMethodId   String?   // وسيلة الاستلام المحفوظة (PayPal أو ماستركارد) إن اعتمدها صاحب المحفظة
+  destinationLabel String?   // لقطة وجهة الاستلام وقت الطلب — للتدقيق (بريد PayPal أو آخر 4 أرقام)
+  // ==== نظام السحب المطوّر: مرجع فريد + رسوم + سعر صرف + حالات أوسع ====
+  reference        String?   @unique // مرجع الطلب الفريد WD-YYYY-NNNN
+  currency         String    @default("SAR")  // عملة السحب المختارة (ISO 4217) — المبلغ بها
+  feeAmount        Float     @default(0) // رسوم التحويل بعملة السحب — مستقلة عن سعر الصرف
+  netAmount        Float     @default(0) // الصافي المتوقع وصوله بعملة السحب
+  exchangeRate     Float?    // السعر المثبت لتنفيذ العملية: وحدات العملة لكل دولار (USD→currency)
+  ratePair         String?   // زوج السعر الموثق للسجل (مثل USD→YER) مع مصدره في الويبوك/الدفتر
+  amountUsd        Float?    // المكافئ بالدولار وقت الطلب — للتحقق من الحد المرجعي
+  baseAmount       Float     @default(0) // المكافئ بعملة الدفتر الأساسية (SAR) — هو المحجوز في الدفتر
+  walletAccountId  String?   // حساب المحفظة الموحد الذي حُجز منه المبلغ
+  status           String    @default("PENDING") // PENDING | PROCESSING | PROCESSED | REJECTED | CANCELLED
+  notes            String?
+  processedAt      DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  user         User           @relation(fields: [userId], references: [id])
+  holder       AuthorEarnings @relation(fields: [userId], references: [userId]) // مرجع لدفتر أرباح صاحب الطلب
+  payoutMethod PayoutMethod?  @relation(fields: [payoutMethodId], references: [id], onDelete: SetNull)
+}
+
+// وسيلة استلام أرباح المحفظة — حساب PayPal أو بطاقة ماستركارد؛
+// تُخزّن بيانات البطاقة بأمان: آخر 4 أرقام فقط دون الرقم الكامل ولا رمز التحقق CVV
+model PayoutMethod {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String   // PAYPAL | MASTERCARD
+  label       String   @default("") // اسم مخصص اختياري لتمييز الوسيلة
+  paypalEmail String?  // بريد حساب PayPal — لنوع PayPal
+  cardHolder  String?  // اسم صاحب البطاقة كما هو مطبوع — لنوع ماستركارد
+  cardLast4   String?  // آخر 4 أرقام من البطاقة فقط — لأغراض التدقيق والعرض
+  cardExpiry  String?  // تاريخ الانتهاء بصيغة MM/YY
+  isDefault   Boolean  @default(false) // الوسيلة الافتراضية عند طلب سحب جديد
+  createdAt   DateTime @default(now())
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  withdrawals WithdrawalRequest[]
+
+  @@index([userId])
+}
+
+// تسوية مالية شهرية لكل مؤلف — إجمالي المبيعات والعمولات والاستردادات والصافي
+model FinanceSettlement {
+  id          String   @id @default(cuid())
+  userId      String
+  period      String   // YYYY-MM
+  grossSales  Float    @default(0)
+  platformFees Float   @default(0)
+  refunds     Float    @default(0)
+  netEarnings Float    @default(0)
+  adjustments Float    @default(0)
+  status      String   @default("OPEN") // OPEN | CLOSED
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, period])
+}
+
+// ============ DIGITAL ACCESS / DRM (#31) ============
+
+// منح وصول رقمي ناتج عن شراء (DRM) — الترخيص والعلامة المائية وحد الأجهزة والحالة
+model DigitalAccessGrant {
+  id            String    @id @default(cuid())
+  saleId        String    @unique
+  userId        String
+  bookId        String
+  licenseTypeId String
+  watermarkName String?   // معرّف المشتري كعلامة مائية عند ترخيص القراءة الشخصية، وإلا null
+  maxDevices    Int       @default(1)
+  status        String    @default("ACTIVE") // ACTIVE | SUSPENDED | REVOKED
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  sale    MarketSale        @relation(fields: [saleId], references: [id])
+  user    User              @relation(fields: [userId], references: [id])
+  book    PublishingProject @relation(fields: [bookId], references: [id])
+  license BookLicenseType   @relation(fields: [licenseTypeId], references: [id])
+  devices AuthorizedDevice[]
+  downloads DownloadRecord[]
+
+  @@index([userId, bookId])
+}
+
+// جهاز مصرح به ضمن منح الوصول — لفرض حد الأجهزة في الترخيص
+model AuthorizedDevice {
+  id           String   @id @default(cuid())
+  grantId      String
+  deviceId     String
+  deviceName   String
+  registeredAt DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+
+  grant DigitalAccessGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@unique([grantId, deviceId])
+}
+
+// سجل تحميل ملف الكتاب — الصيغة ورمز الرابط وIP والجهاز وانتهاء الصلاحية
+model DownloadRecord {
+  id          String   @id @default(cuid())
+  grantId     String
+  userId      String
+  format      String
+  token       String   @unique  // رمز رابط التحميل المؤقت
+  ip          String?
+  userAgent   String?
+  downloadedAt DateTime @default(now())
+  expiresAt   DateTime           // انتهاء صلاحية رابط التحميل
+
+  grant DigitalAccessGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  user  User               @relation(fields: [userId], references: [id])
+}
+
+// ============ COPYRIGHT PROTECTION (#30-د) ============
+
+// بلاغ حقوق ملكية على كتاب (#30-د) — نوع البلاغ وحالة الفحص والقرار والاستئناف
+// وقد يؤدي إلى إيقاف الكتاب مؤقتاً (suspendedBook)
+model CopyrightClaim {
+  id            String   @id @default(cuid())
+  bookId        String
+  claimantId    String?
+  claimantName  String
+  claimantEmail String
+  claimType     String   // COPYRIGHT | PLAGIARISM | UNAUTHORIZED_USE
+  description   String
+  status        String   @default("OPEN") // OPEN | UNDER_REVIEW | EVIDENCE_REQUESTED | RESOLVED | DISMISSED | UPHELD
+  suspendedBook Boolean  @default(false)
+  decision      String?
+  decidedAt     DateTime?
+  appealNote    String?
+  appealStatus  String?  // SUBMITTED | ACCEPTED | REJECTED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  book      PublishingProject       @relation(fields: [bookId], references: [id])
+  claimant  User?                   @relation(fields: [claimantId], references: [id])
+  evidence  CopyrightEvidence[]
+  reviews   CopyrightReviewRecord[]
+
+  @@index([bookId])
+}
+
+// دليل مرفق ببلاغ حقوق — نص مكتوب أو ملف base64
+model CopyrightEvidence {
+  id          String   @id @default(cuid())
+  claimId     String
+  title       String
+  description String?
+  fileName    String?
+  data        String   // نص أو ملف base64
+  submittedBy String
+  submittedAt DateTime @default(now())
+
+  claim CopyrightClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+}
+
+// سجل إجراء فحص بلاغ من فريق مراجعة أكوان
+model CopyrightReviewRecord {
+  id         String   @id @default(cuid())
+  claimId    String
+  reviewerId String
+  action     String
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  claim    CopyrightClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  reviewer User           @relation(fields: [reviewerId], references: [id])
+}
+
+// ============ ALERTS & ADMIN ============
+
+// تنبيه داخل المنصة للمستخدم — أنواع: حقوق، مراجعة، مبيعات، تعاون، نظام
+model PublishingAlert {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String?
+  type      String   @default("SYSTEM") // RIGHTS | REVIEW | SALES | COLLABORATION | SYSTEM
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project PublishingProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// حدث مراجعة إداري على المشروع — إرسال/قبول/رفض/طلب تعديل/إيقاف
+model ReviewEvent {
+  id         String   @id @default(cuid())
+  projectId  String
+  reviewerId String
+  action     String   // SUBMITTED | APPROVED | REJECTED | REVISION_REQUESTED | SUSPENDED
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  project  PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reviewer User              @relation(fields: [reviewerId], references: [id])
+}
+
+// ذاكرة تطور وكيل أكوان — عدادات استخدام المهارات (skill:<ACTION>) وتفضيلات
+// المؤلف التي علّمها للوكيل (pref:<slug>)؛ كل استخدام يزيد الخبرة ويرفع المستوى،
+// والتفضيلات المُعلَّمة تُلحق بتعليمات الوكيل فتتبعها في كل مهارة (تطور حقيقي)
+model AgentMemory {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String   // skill:<ACTION> عداد استخدام مهارة | pref:<slug> تفضيل متعلم
+  value     String   @default("0") // العداد أو نص التفضيل
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+// ============ ROOMS — COMMUNICATION · MEETINGS · NOTES · LINED BOOK ============
+
+// رسالة في غرف الأكوان — رسالة مستخدم أو رسالة نظام، مرتبة بالزمن داخل كل غرفة
+// غرفة الشات العامة الموحدة (community) أُلغيت — كل رسالة تُكتب بمعرّف غرفة صريح إلزامي
+model RoomMessage {
+  id         String    @id @default(cuid())
+  roomId     String
+  senderId   String
+  senderName String
+  content    String
+  kind       String    @default("user") // user | system
+  // ==== الرسائل المباشرة المطوّرة: ردّ وتعديل وحذف ومرفق ====
+  replyTo    String?   // معرّف الرسالة المُرد عليها
+  editedAt   DateTime? // آخر تعديل (يُسمح خلال 15 دقيقة من الإرسال)
+  deletedAt  DateTime? // الحذف الناعم: يُعطل النص ويظهر «حُذفت» للطرفين
+  attachment String?   // JSON {name,size,kind,url} — مرفق صورة/ملف عبر /api/upload
+  createdAt  DateTime  @default(now())
+
+  @@index([roomId, createdAt])
+}
+
+// اجتماع مجدول في الغرف — جدول الأعمال والمضيف والمدة والمحضر بعد الانتهاء
+// دورة الحياة الموثقة: SCHEDULED (مجدول) → WAITING (حان موعده وبانتظار بدء المضيف)
+//   → ACTIVE (جارٍ الآن) → ENDED (انتهى — تبقى بطاقته 15 دقيقة) → ARCHIVED (مؤرشف)
+//   و CANCELLED ملغى من أي حالة سابقة — الانتقالات تُفرَض في src/lib/meeting-state.ts
+model Meeting {
+  id            String    @id @default(cuid())
+  title         String
+  agenda        String?
+  hostId        String
+  hostName      String    @default("")
+  scheduledAt   DateTime?
+  durationMin   Int       @default(60)
+  status        String    @default("SCHEDULED") // SCHEDULED | WAITING | ACTIVE | ENDED | ARCHIVED | CANCELLED | COMPLETED(قديم)
+  minutes       String?   // محضر الاجتماع بعد انتهائه
+  // ---- حقول المنظومة الموحدة ----
+  kind          String    @default("public")   // private | public | discussion — نوع الاجتماع
+  roomKey       String?   // غرفة المكالمة الفعلية meeting-<id> (تُشتق تلقائياً)
+  startedAt     DateTime? // لحظة بدء الاجتماع الفعلي
+  endedAt       DateTime? // لحظة انتهائه — تبقى بطاقته 15 دقيقة قبل الأرشفة
+  endedByName   String?   // من أنهى الاجتماع (المضيف عادة)
+  source        String    @default("manual")   // manual | private-room | calendar | discussion
+  privateRoomId String?   // إن نشأ من غرفتي الخاصة — يربط الجلسة بالغرفة الأصلية
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  participants MeetingParticipant[]
+
+  @@index([hostId])
+  @@index([status])
+}
+
+// مشارك في اجتماع — دوره وردّه على الدعوة
+model MeetingParticipant {
+  id        String @id @default(cuid())
+  meetingId String
+  userId    String
+  userName  String
+  role      String @default("PARTICIPANT") // HOST | PARTICIPANT
+  response  String @default("PENDING")     // PENDING | ACCEPTED | DECLINED
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
+  @@index([userId])
+}
+
+// ملاحظة لاصقة شخصية (Sticky note) — لون وتثبيت وتحرير حر
+model Note {
+  id        String   @id @default(cuid())
+  ownerId   String
+  title     String   @default("ملاحظة")
+  content   String   @default("")
+  color     String   @default("amber") // amber | emerald | rose | sky | violet
+  pinned    Boolean  @default(false)
+  // ربط اختياري بغرفة/ورشة محددة — أساس ملاحظات المكالمة المرتبطة بالورشة
+  // (null = ملاحظة شخصية عامة في «غرفة النوت»)
+  roomKey   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([ownerId, roomKey])
+}
+
+// الكتاب الفارغ المسطر — دفتر مسطر شخصي لكل مستخدم (مالك واحد لكل دفتر)
+model LinedBook {
+  id        String   @id @default(cuid())
+  ownerId   String   @unique
+  title     String   @default("الكتاب الفارغ المسطر")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pages DraftPage[]
+}
+
+// صفحة مسطرة من الكتاب الفارغ — رقمها ومحتواها النصي
+model DraftPage {
+  id         String   @id @default(cuid())
+  bookId     String
+  pageNumber Int      @default(1)
+  content    String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  book LinedBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, pageNumber])
+}
+
+// ============ ROOMS — INTERACTIVE VIDEO CALLS (مكالمات الفيديو) ============
+
+// جلسة مكالمة فيديو — مفتاح الغرفة والمضيف وأقصى عدد متزامن وزمن البداية والنهاية
+model VideoCallSession {
+  id               String    @id @default(cuid())
+  roomKey          String    // 'meeting-<id>' | 'shared-<id>' — غرفة community الموحدة أُلغيت
+  title            String?
+  meetingId        String?
+  hostId           String
+  hostName         String    @default("")
+  participantCount Int       @default(1) // أقصى عدد متزامن أثناء المكالمة
+  startedAt        DateTime  @default(now())
+  endedAt          DateTime?
+
+  @@index([roomKey])
+  @@index([startedAt])
+}
+
+// ============ ROOMS — GROUP CALL KEYS (مفتاح المكالمات الجماعية) ============
+// مفتاح فريد يولّده النظام لكل غرفة مكالمة جماعية، يخص منشئ المكالمة،
+// ويُستخدم للانضمام إما بإدخال المفتاح أو عبر رابط الدعوة الذي يحمله.
+
+model GroupCall {
+  id          String   @id @default(cuid())
+  key         String   @unique // مفتاح الانضمام المولّد تلقائياً (6 أحرف)
+  roomKey     String   // meeting-<id> | shared-<id> — غرفة community الموحدة أُلغيت
+  title       String?
+  meetingId   String?
+  creatorId   String
+  creatorName String   @default("")
+  createdAt   DateTime @default(now())
+
+  creator User @relation(fields: [creatorId], references: [id])
+
+  @@index([roomKey])
+  @@index([createdAt])
+}
+
+// ============ CONTACTS (جهات الاتصال) ============
+
+// جهة اتصال بين مستخدمين — علاقة مالك ← جهة بلا تكرار
+model Contact {
+  id        String   @id @default(cuid())
+  ownerId   String
+  contactId String
+  // حالة العلاقة: PENDING طلب بانتظار موافقة الطرف الآخر | ACCEPTED معتمد بين الطرفين
+  status    String   @default("ACCEPTED") // PENDING | ACCEPTED
+  createdAt DateTime @default(now())
+
+  owner   User @relation("contactOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  contact User @relation("contactEntry", fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, contactId])
+  @@index([ownerId])
+}
+
+// ============ PHONE VERIFICATION (توكيد رقم الهاتف) ============
+
+// رمز تحقق هاتف — رمز 6 أرقام مع انتهاء صلاحية وزمن الاستهلاك
+model PhoneOtp {
+  id         String    @id @default(cuid())
+  userId     String
+  phone      String
+  code       String // رمز من 6 أرقام (بيئة تجريبية — يُعرض في الواجهة)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, phone])
+}
+
+// رموز المصادقة المستهلكة لمرة واحدة المرتبطة بمفتاح دون جلسة قائمة:
+// kind=reset → استعادة كلمة المرور (key=البريد) | kind=phone → دخول/تسجيل بالهاتف (key=الرقم الموحد)
+model AuthCode {
+  id         String    @id @default(cuid())
+  kind       String
+  key        String
+  code       String // بصمة SHA-256 للرمز السداسي — لا رمز خام في القاعدة
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([kind, key])
+}
+
+// ============ ROOMS — SHARED USER ROOMS (غرف أكوان المشتركة: عنوان واحد ومفتاح واحد) ============
+
+// غرفة أكوان مشتركة بعنوان واحد — تُربط المكالمات والرسائل بها عبر roomKey
+// غرف النقاش الجديدة: وصف ونوع وسياسة موافقة المالك على طلبات الانضمام
+model SharedRoom {
+  id              String   @id @default(cuid())
+  title           String
+  ownerId         String
+  ownerName       String   @default("")
+  description     String?  // وصف مختصر يصل في إشعار إنشاء الغرفة
+  topic           String?  // موضوع النقاش المحوري للغرفة
+  image           String?  // صورة اختيارية للغرفة
+  roomType        String   @default("discussion") // discussion | workshop | reading — نوع الغرفة
+  requireApproval Boolean  @default(false) // طلبات الانضمام خاضعة لموافقة المالك (وضع الدخول: APPROVAL)
+
+  // ==== نظام الظهور المستقل لكل غرفة — قرار المالك وحده ====
+  visibility      String   @default("PUBLIC") // PUBLIC | LIMITED | KEY — عامة ظاهرة للجميع | محدودة الظهور لجهات محددة | خاصة بمفتاح مشاركة
+  joinMode        String   @default("OPEN")   // OPEN | APPROVAL | INVITE — آلية الدخول (requireApproval يبقى انعكاساً لـ APPROVAL)
+  newMemberCanWrite Boolean @default(true)     // صلاحية الأعضاء الجدد: كتابة أو قراءة فقط
+  // الجهات المسموح لها برؤية الغرفة في LIMITED — JSON array من معرفات المستخدمين
+  allowedViewers  String?  // JSON ["userId", ...]
+
+  // ==== حالة الغرفة ====
+  status          String   @default("ACTIVE") // ACTIVE | PAUSED | ARCHIVED — نشطة | موقوفة مؤقتاً | مؤرشفة
+  pausedAt        DateTime?
+  archivedAt      DateTime?
+
+  // ==== مركز الغرف الموحد: المجال والسعة والأدوات ====
+  category        String?  // مجال الغرفة — معرف من القائمة المعتمدة (src/lib/room-catalog.ts) أو نص مخصص
+  maxMembers      Int?     // الحد الأقصى للأعضاء — null = بلا حد؛ مفروض خادمياً عند الانضمام والدعوات
+  audioEnabled    Boolean  @default(true)   // تفعيل الصوت في الغرفة
+  videoEnabled    Boolean  @default(false)  // تفعيل الفيديو في الغرفة
+  filesEnabled    Boolean  @default(true)   // تفعيل مشاركة الملفات في الغرفة
+  // ==== حماية المحتوى — قرار المالك: علامة مائية على المكالمة/الملفات وحماية العرض ====
+  watermarkEnabled Boolean @default(false)  // علامة مائية (اسم المستخدم + آيدي) فوق وسائط الغرفة
+  protectContent   Boolean @default(false)  // حماية الملفات والعرض: بلا نسخ ولا تنزيل لغير فريق الإشراف
+  // ==== المعاينة الحية على بطاقات الغرف — قرار المالك وحده (إطارات مصغرة منخفضة الموارد) ====
+  previewEnabled   Boolean @default(true)   // بث معاينة حية داخل بطاقة الغرفة — غرف الاختبار محرومة منها خادمياً مهما تغيّر هنا
+  // ==== بيئة التجربة المعزولة — تُفعّل من إدارة المنصة حصراً (isDemo) ====
+  // غرفة تجربة يراقبها المشرف: بوت أكوان التجريبي يلحق بها عضواً، ولا تمس بيانات حقيقية
+  isDemo           Boolean @default(false)
+
+  // ==== مفتاح المشاركة للغرف الخاصة — يُخزن SHA-256 للمطابقة + النص الصريح لاستعادة المالك ====
+  shareKeyHash    String?  @unique
+  // النص الصريح للمفتاح — بقاء المفتاح ظاهراً لصاحب الغرفة والمدير المخول حتى لو أُغلقت
+  // الواجهة أو أُعيد تحميل الصفحة: المفتاح مرتبط بمعرّف الغرفة في القاعدة لا بحالة مؤقتة.
+  // يُعاد فقط عبر مسار مخوّل (المالك + MODERATOR/ASSISTANT) ولا يظهر للأعضاء أبداً
+  shareKeyPlain   String?
+  shareKeyAllows  String   @default("VIEW") // VIEW | JOIN | AUTO_JOIN — ماذا يسمح المفتاح: عرض المعلومات فقط | طلب انضمام | دخول مباشر
+  shareKeyExpiresAt DateTime?
+  shareKeyMaxUses Int?     // أقصى عدد استخدامات — null = بلا حد
+  shareKeyUses    Int      @default(0)
+
+  // ==== نقل ملكية الغرفة عند انقطاع المالك — آلية موثوقة بفترة سماح وسجل ====
+  // STABLE المالك متصل أو لم يبدأ العد | GRACE المالك منقطع ويُحتسب فترة السماح | TRANSFERRED انتقلت الملكية
+  ownershipState        String   @default("STABLE")
+  // فترة السماح بالدقائق قبل تفعيل النقل — قابلة للضبط من المالك (1..1440)
+  ownershipGraceMinutes Int      @default(10)
+  // لحظة بدء عد فترة السماح — تُضبط أول مرة يُرصد فيها انقطاع المالك وتُلغى إن عاد قبل انتهائها
+  graceStartedAt        DateTime?
+  // المدير المشارك المعيّن مسبقاً من المالك كوارث أولى عند النقل — null يعني الترتيب بالأقدمية
+  heirUserId            String?
+  // المالك السابق بعد النقل — يُظهر له إشعاراً وآلية استعادة آمنة دون استرداد تلقائي
+  previousOwnerId       String?
+  ownershipChangedAt    DateTime?
+  // مَن نفّذ النقل: 'system-grace' آلياً بعد انتهاء السماح، أو معرّف مستخدم عند النقل اليدوي/الاستعادة
+  ownershipChangedBy    String?
+
+  lastActiveAt    DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  members SharedRoomMember[]
+  bans    SharedRoomBan[]
+  items   RoomItem[]
+  invitations RoomInvitation[]
+  exams   Exam[] // غرف الاختبار النظري تملك اختبارها الواحد — حذف الغرفة يحذف اختبارها وسجلاتها
+  // ==== نظام إدارة صلاحيات أعضاء الغرفة ====
+  permTemplates RoomPermTemplate[] // قوالب الصلاحيات القابلة للتعديل — لكل غرفة قوالبها
+  handRaises    RoomHandRaise[]    // قائمة انتظار رفع اليد — سجل محفوظ للغرفة
+  permLogs      RoomPermissionLog[] // سجل من غيّر ماذا ولمن ومتى — للمراجعة
+  whiteboard    RoomWhiteboard?     // سبورة الشرح التفاعلي — لوح واحد مشترك لكل غرفة (غير متاح لغرف الاختبار)
+
+  @@index([lastActiveAt])
+  @@index([visibility, status])
+  @@index([ownerId])
+  @@index([roomType, status])
+  @@index([ownershipState, status])
+}
+
+// عضو معتمد في غرفة نقاش — دوره وصلاحياته تحددها إعدادات المالك
+model SharedRoomMember {
+  id        String   @id @default(cuid())
+  roomId    String
+  userId    String
+  role      String   @default("MEMBER") // OWNER | MODERATOR | ASSISTANT | MEMBER — المشرفون والمساعدون يعينهم المالك
+  canWrite  Boolean  @default(true)     // صلاحية الكتابة (الأعضاء الجدد يرثون newMemberCanWrite من الغرفة)
+  canInvite Boolean  @default(false)    // صلاحية دعوة أعضاء
+  muted     Boolean  @default(false)    // تقييد المشاركة — لا إرسال رسائل ولا ملفات
+  // ==== صلاحيات الأنشطة الدقيقة — نظام إدارة صلاحيات أعضاء الغرفة ====
+  // خريطة JSON لمفاتيح RoomPermsMap (src/lib/room-perms.ts) — null يعني الافتراضي الكامل
+  // (توافق خلفي كامل: الغرف القديمة بلا قيود تتصرف كما كانت) ويُدمج فوق الافتراضيات
+  perms      String?  // JSON — صلاحيات الأنشطة: صوت/كاميرا/تفاعل/مشاركة/اختبار
+  // ما يملك إدارته مشرف/مساعد — يعينه المالك حصراً: JSON { groups: string[], members, exams, grades }
+  adminScope String?  // JSON — نطاق إدارة المسؤول (يمنع تجاوز الحدود الممنوحة)
+  joinedAt  DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+// حظر عضو من غرفة — لا يظهر له الغرفة ولا يدخلها ولا يطلب الانضمام إليها
+model SharedRoomBan {
+  id         String   @id @default(cuid())
+  roomId     String
+  userId     String
+  reason     String?
+  bannedById String
+  createdAt  DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+// دعوة عضو إلى غرفة مستقلة — من منشئ الغرفة أو من يملك صلاحية الدعوة عند الإنشاء أو من داخلها.
+// الدعوة لا تضيف المدعو تلقائياً — يقبل هو بنفسه، والقبول يمرّ ببوابات السعة والحالة والحظر خادمياً
+model RoomInvitation {
+  id          String    @id @default(cuid())
+  roomId      String
+  fromUserId  String
+  fromName    String    @default("")
+  toUserId    String
+  message     String?
+  status      String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | CANCELLED
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, toUserId])
+  @@index([toUserId, status])
+  @@index([roomId, status])
+  @@index([fromUserId, status])
+}
+
+// عنصر محتوى مرتبط بغرفة: مستند مشترك أو ملف أو ورشة مرتبطة أو ملاحظة أو مهمة أو مرجع بحثي —
+// يجمع محتويات الغرفة في مساحة واحدة بدل شاشات متفرقة
+model RoomItem {
+  id           String   @id @default(cuid())
+  roomId       String
+  kind         String   // DOC | FILE | WORKSHOP | NOTE | TASK | REF
+  title        String
+  refId        String?  // معرف الهدف: docId | fileId | sessionId
+  url          String?  // رابط الملف المرفوع إن وُجد
+  meta         String?  // JSON حسب النوع (حالة المهمة والموعد، بيانات المرجع …)
+  status       String   @default("OPEN") // المهام: OPEN | DONE — الباقي: READY
+  addedById    String
+  addedByName  String   @default("")
+  createdAt    DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, kind])
+}
+
+// ============ ROOM PERMISSIONS SYSTEM (نظام إدارة صلاحيات أعضاء الغرف — أكوان) ============
+// لماذا وُجد: مسؤول الغرفة يحتاج التحكم في أنشطة أعضائه لحظياً من داخل الاجتماع
+// (صوت/كاميرا/تفاعل/مشاركة/اختبار) فردياً أو جماعياً أو بقوالب جاهزة، مع حماية
+// التدرج (لا مسؤول يتجاوز حدود ما مُنح)، وسجل تدقيق «من غيّر ماذا ولمن ومتى»،
+// وقائمة انتظار رفع اليد بمنح ميكروفون مؤقت يُعاد لوضعه السابق بعد السؤال.
+// الصلاحيات تُحفظ في بيانات العضو (SharedRoomMember.perms) فتُستعاد عند العودة،
+// والتغييرات تُدفع لحظياً لكل أجهزة العضو عبر قناة الدفع (perm:sync) بلا إعادة تحميل.
+
+// قالب صلاحيات محفوظ للغرفة — يُشتق من القوالب المدمجة ثم يعدله المسؤول بحرية
+model RoomPermTemplate {
+  id            String   @id @default(cuid())
+  roomId        String
+  name          String
+  // خريطة JSON كاملة لمفاتيح RoomPermsMap — تطبيق القالب يستبدل الخريطة المخصصة للعضو
+  perms         String
+  createdById   String
+  createdByName String   @default("")
+  createdAt     DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+}
+
+// طلب رفع اليد داخل الغرفة — طابور مرتب زمنياً يديره المسؤول: قبول/رفض/تأجيل
+// القبول يمنح الميكروفون مؤقتاً (بخطة استعادة snapshot) ولا يمنح الكاميرا أبداً —
+// لكل منهما إعداد مستقل، وبعد «انتهى السؤال» يُعاد الميكروفون لوضعه السابق
+model RoomHandRaise {
+  id            String    @id @default(cuid())
+  roomId        String
+  userId        String
+  userName      String    @default("")
+  kind          String    @default("SPEAK") // SPEAK طلب التحدث | HELP طلب توضيح/مساعدة (غرف الاختبار)
+  // WAITING بانتظار | ACCEPTED مُنح الكلمة الآن | POSTPONED مؤجل | REJECTED مرفوض | DONE انتهى وأُعيد الميكروفون
+  status        String    @default("WAITING")
+  note          String?   // ملاحظة مختصرة من الطالب (سؤال مطلوب توضيحه مثلاً)
+  raisedAt      DateTime  @default(now())
+  handledAt     DateTime?
+  handledById   String?
+  handledByName String?
+  // لقطة حالة الميكروفون قبل المنح: JSON { allowMic, forceMuted } — استعادتها عند DONE
+  micSnapshot   String?
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, status, raisedAt])
+  @@index([roomId, userId, raisedAt])
+}
+
+// سجل تدقيق صلاحيات الغرفة — من غيّر الصلاحية، ولمن، وما التغيير، ووقت حدوثه
+// سجل للعرض والمراجعة فقط لا يُعدَّل ولا يُحذف — يبقى بعد انتهاء الغرفة وفق سياسة الاحتفاظ
+model RoomPermissionLog {
+  id          String   @id @default(cuid())
+  roomId      String
+  actorId     String
+  actorName   String   @default("")
+  targetId    String   // معرف العضو المستهدف أو 'ALL' عند التطبيق الجماعي
+  targetName  String   @default("")
+  action      String   // apply | template-apply | template-save | template-delete | scope | hand-accept | hand-reject | hand-postpone | hand-done | exam-reopen
+  detail      String   // وصف عربي موجز للتغيير (بلا محتوى خاص)
+  createdAt   DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+}
+
+// سبورة الشرح التفاعلي لغرفة مستقلة — لوح واحد مشترك لكل غرفة (واحد إلى واحد)
+// تُحفظ عناصر اللوحة بصيغة JSON بمخطط BoardObject نفسه المستخدم في استديو المستندات
+// فتبقى التوافقية الكاملة مع محرك السبورة (أقلام/أشكال/نصوص/ملاحظات) بلا تكرار للتعريفات،
+// وغرف الاختبار لا سبورة لها إطلاقاً — قيود الاختبار الصارمة لا تُخترق بأي أداة إضافية
+model RoomWhiteboard {
+  id            String   @id @default(cuid())
+  roomId        String   @unique
+  objects       String   @default("[]") // JSON: BoardObject[] — عناصر اللوحة بإحداثيات العالم
+  background    String   @default("plain") // plain | lined | grid | dot — خلفية اللوحة
+  updatedById   String
+  updatedByName String   @default("")
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  room SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, updatedAt])
+}
+
+// ============ EXAMS & CERTIFICATES (منظومة الاختبارات والدرجات والتقديرات والشهادات) ============
+// لماذا وُجدت: تحويل غرف الاختبار النظري إلى نظام تعليمي متكامل — يُعد الأستاذ
+// (مالك الغرفة) الاختبار بأسئلته ودرجاته، ويجيب المختبر، وتُحسب الدرجات آلياً
+// وتُكمل يدوياً وتُعتمد بسجل تدقيق، ثم تصدر الشهادات المستحقة برقم فريد ورمز
+// تحقق QR — وكل ذلك مربوط بالغرفة والملف الشخصي وأرشيف الأستاذ دون نسخ مكرر.
+
+// الاختبار نفسه — حصراً لغرفة بنوع exam، والأستاذ هو مالك الغرفة حصراً
+model Exam {
+  id              String   @id @default(cuid())
+  roomId          String
+  ownerId         String   // الأستاذ — نسخة مالكة الغرفة للفهرسة السريعة في الأرشيف
+  ownerName       String   @default("")
+  title           String
+  description     String?
+  subjectName     String?                   // اسم المادة أو البرنامج — يظهر في الاختبار والشهادة
+  // ==== إعداد الدرجات ====
+  correctionMode  String   @default("AUTO") // AUTO | MANUAL | MIXED — آلي/يدوي/مختلط
+  autoApproveAi   Boolean  @default(false) // الاعتماد الآلي بعد تصحيح أكوان الأساسي إن اكتمل بثقة — قرار صاحب الاختبار
+  passPercent     Float    @default(60)     // الدرجة الدنيا للنجاح كنسبة مئوية
+  // ==== المحاولات والوقت ====
+  attemptsAllowed Int      @default(1)      // عدد المحاولات المسموح — 1 على الأقل
+  durationMin     Int?                      // مدة الاختبار بالدقائق — null بلا حد زمني
+  opensAt         DateTime?                 // موعد بدء الاختبار
+  closesAt        DateTime?                 // موعد إغلاق الاختبار
+  // ==== الشهادة ====
+  certEnabled     Boolean  @default(false)  // الاختبار يؤهل لشهادة
+  certCondition   String   @default("PASS") // PASS (عند النجاح) | MIN_PERCENT (نسبة محددة) | COMPLETE (استكمال المحاولة)
+  certMinPercent  Float?                    // شرط MIN_PERCENT
+  certManualApproval Boolean @default(false) // اعتماد الشهادة يدوياً من الأستاذ
+  certPraise      String?                   // نص الثناء المخصص للشهادة — نص افتراضي أنيق إن فارغ
+  certTemplateId     String?                // قالب تصميم الشهادة المختار — نظامي أو خاص بصاحبه
+  certConfigSnapshot String?                // JSON: تخصيص الأستاذ لقالب الشهادة لهذا الاختبار (إن وُجد) — له الأولوية على القالب المختار
+  // ==== ورقة الاختبار الإلكترونية (استيراد الملف) ====
+  // JSON: { kind: 'IMAGE_PAGES' | 'TEXT_PAGES', fileName, pages: [{ num, imageUrl?, text? }] }
+  // IMAGE_PAGES = صفحات مصوّرة (PDF مرسوم عميلياً أو صور مرفوعة) تُعرض كورقة بخلفية أصلية
+  // TEXT_PAGES = صفحات نصية مستخرجة (docx/txt) تُعرض كورقة نصية منسقة
+  paperData       String?
+  modelAnswerUrl  String?                   // ملف الإجابة النموذجية المرفوع (اختياري)
+  // ==== ترتيب عرض الاختبار ====
+  shuffleQuestions Boolean @default(false) // خلط ترتيب الأسئلة لكل محاولة — يُشتق حتمياً من معرف المحاولة
+  shuffleOptions   Boolean @default(false) // خلط ترتيب الخيارات داخل كل سؤال — بالمثل
+  // ==== الحالة ====
+  status          String   @default("DRAFT") // DRAFT | OPEN | CLOSED
+  // ==== نموذج الحل المرجعي للأستاذ (آلية التصحيح بأكوان الأساسي) ====
+  // إصدار الاختبار: يرتفع مع كل تعديل للأسئلة أو الورقة أو النماذج — النموذج
+  // المرجعي المحلول بإصدار أقدم يصبح «قديماً» ويطلب إعادة حل قبل تصحيح جديد
+  modelVersion          Int     @default(1)
+  // إظهار الإجابات النموذجية للطلاب بعد انتهاء الاختبار — قرار الأستاذ الصريح،
+  // والإبقاء false يعني عدم العرض إطلاقاً (الافتراضي الآمن)
+  revealModelAfterClose Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sections  ExamSection[]
+  questions ExamQuestion[]
+  attempts  ExamAttempt[]
+  results   ExamResult[]
+  bands     ExamGradeBand[]
+  reference ExamReferenceSolution?
+  room      SharedRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([ownerId])
+  @@index([status])
+}
+
+// سؤال الاختبار — الأنواع: MCQ اختيار مفرد | MULTI متعدد | TRUEFALSE صح/خطأ |
+// SHORT إجابة قصيرة (مطابقة نص مقبولة — تصحيح آلي) | ESSAY مقالي (تصحيح بشري) |
+// MATCH توصيل (تصحيح آلي كلي أو صفر) | ORDER ترتيب (تصحيح آلي كلي أو صفر)
+model ExamQuestion {
+  id          String  @id @default(cuid())
+  examId      String
+  order       Int     @default(0)
+  type        String  // MCQ | MULTI | TRUEFALSE | SHORT | ESSAY | MATCH | ORDER
+  prompt      String
+  options     String? // JSON [{id, text}] للاختيارات — MATCH: {lefts:[{id,text}], rights:[{id,text}]} — ORDER: [{id,text}]
+  imageUrl    String? // صورة مرفقة بالسؤال تحت /uploads — تُعرض للجميع دون الإجابات
+  required    Boolean @default(false) // سؤال إجباري — التسليم مرفوض إن خلت إجابته
+  sectionId   String? // معرف القسم — نص حصراً بلا مفتاح أجنبي، ويُدقق تطبيقياً ضمن نفس الاختبار
+  correct     String? // JSON للإجابة الصحيحة — يُخزن ولا يعاد للطلبة أبداً
+  points      Float   @default(1)
+  manual      Boolean @default(false) // يتطلب تصحيحاً بشرياً
+  explanation String? // تغذية راجعة تظهر بعد الاعتماد
+  // ==== ورقة الاختبار الإلكترونية — موضع الإجابة بإحداثيات الصفحة ====
+  // إحداثيات معيارية 0..1 بالنسبة لأبعاد الصفحة — تتكيف مع التكبير والشاشات تلقائياً
+  pageNum     Int?    // رقم الصفحة في ورقة الاختبار المستوردة
+  rect        String? // JSON { x, y, w, h } — موضع مساحة الإجابة المعياري داخل الصفحة
+  answerStyle String? // BOX (إطار كتابة) | WIDE (مساحة واسعة للحل) | MCQ_INLINE | TF_INLINE — نمط العرض داخل الورقة
+  modelAnswer String? // الإجابة النموذجية/خطوات الحل — أساس التصحيح الذكي والمراجعة
+  // سلّم التصحيح Rubric — JSON [{ criterion, weight, desc }] بمعايير مرجحة مجموعها 1
+  // يقيّد التصحيح الآلي لأكوان الأساسي بهذه المعايير حصراً — لا اختراع معايير خارجها
+  rubric      String?
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  answers ExamAnswer[]
+
+  @@index([examId, order])
+}
+
+// محاولة المختبر — كل دخول للاختبار محاولة، وأفضل محاولة تُعتمد نتيجة نهائية
+model ExamAttempt {
+  id          String    @id @default(cuid())
+  examId      String
+  userId      String
+  userName    String    @default("")
+  attemptNo   Int       @default(1)
+  // STUDENT محاولة مختبر تعاد لها النتيجة | REFERENCE حل الأستاذ النموذجي المرجعي
+  // لتدريب آلية التصحيح — لا تُحسب من حصة المختبر ولا تُنشئ نتيجة ولا تُعرض للطلاب
+  kind        String    @default("STUDENT")
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+  status      String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | GRADED
+  autoScore   Float?    // مجموع نقاط الأسئلة المصححة آلياً
+  manualScore Float?    // مجموع نقاط الأسئلة المصححة بشرياً
+  exam    Exam          @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers ExamAnswer[]
+  results ExamResult[]  // النتائج المرجعية لهذه المحاولة — النتيجة النهائية تشير لأفضل محاولة
+
+  @@unique([examId, userId, attemptNo])
+  @@index([examId, userId])
+}
+
+// الحل النموذجي المرجعي للأستاذ — أساس آلية التصحيح بأكوان الأساسي
+// مرتبط بمعرّف الاختبار وإصداره (examVersion) حصراً: أي تعديل لأسئلة الاختبار
+// أو وثيقتها يرفع الإصدار فيصبح النموذج «قديمًا» يطلب إعادة الحل أو الاعتماد،
+// ولا يُستخدم نموذج اختبار لاختبار آخر أبداً، ولا يُعرض للطلاب إطلاقاً
+model ExamReferenceSolution {
+  id            String   @id @default(cuid())
+  examId        String   @unique // نموذج واحد لكل اختبار — يعاد بناؤه بإعادة حل الأستاذ
+  attemptId     String   @unique // محاولة الأستاذ من نوع REFERENCE (سجلها الكامل محفوظ)
+  examVersion   Int      // إصدار الاختبار الذي حُلّ فيه — تفاوضه مع exam.modelVersion يعني «قديم»
+  notes         String?  // ملاحظة الأستاذ على نموذجه (اختياري)
+  createdById   String
+  createdByName String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([examId, updatedAt])
+}
+
+// إجابة المختبر على سؤال — نقاطها الآلية تُحسب عند التسليم واليدوية عند التصحيح
+model ExamAnswer {
+  id            String    @id @default(cuid())
+  attemptId     String
+  questionId    String
+  response      String?   // JSON حسب نوع السؤال
+  autoPoints    Float?
+  manualPoints  Float?
+  gradedById    String?   // المصحح البشري
+  gradedByName  String?
+  gradedAt      DateTime?
+  gradedNote    String?   // ملاحظة المصحح على هذه الإجابة تحديداً
+  // اقتراح التصحيح الذكي — مقترح فقط لا درجة نهائية: { points, confidence, matched[], missing[], reason, at, model }
+  aiSuggest     String?
+  attempt ExamAttempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question ExamQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+// نطاق تقدير مرن — حدود ونصوص لكل اختبار على حدة (قابلة للتعديل كلياً من الأستاذ)
+// والتقدير الرقمي أو اللفظي يُشتق من النسبة وفق هذه النطاقات
+model ExamGradeBand {
+  id         String  @id @default(cuid())
+  examId     String
+  label      String  // «ممتاز»
+  labelEn    String? // "Excellent" — دعم الإنجليزية
+  minPercent Float   // النسبة >= min
+  maxPercent Float   // النسبة < max (النطاق الأعلى 100.01 ليشمل 100)
+  isPass     Boolean @default(true)
+  order      Int     @default(0)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([examId, order])
+}
+
+// النتيجة النهائية المعتمدة لكل مختبر في اختبار واحد — من أفضل محاولة
+model ExamResult {
+  id             String    @id @default(cuid())
+  examId         String
+  roomId         String
+  ownerId        String    // الأستاذ — نسخة للفهرسة في الأرشيف
+  userId         String
+  userName       String    @default("")
+  attemptId      String    @unique // المحاولة المرجعية (الأفضل)
+  attempt        ExamAttempt @relation(fields: [attemptId], references: [id])
+  finalScore     Float
+  maxScore       Float
+  percentage     Float
+  gradeLabel     String    // التقدير من نطاقات الاختبار وقت الاعتماد
+  passed         Boolean   @default(false)
+  feedback       String?   // تعليق الأستاذ الظاهر للمختبر
+  status         String    @default("PENDING") // PENDING (بانتظار الاعتماد) | APPROVED
+  // ==== حالة التصحيح الآلي بأكوان الأساسي بعد التسليم ====
+  gradingStatus  String    @default("IDLE")  // IDLE | PROCESSING (أكوان الأساسي يعمل الآن) | DONE | FAILED
+  needsReview    Int       @default(0)      // عدد الإجابات التي خرجت بثقة منخفضة وتحتاج مراجعة الأستاذ
+  aiGradedAt     DateTime?                  // لحظة انتهاء جولة التصحيح الآلي
+  approvedById   String?
+  approvedByName String?
+  approvedAt     DateTime?
+  // لقطة ختم وتوقيع المعتمد المجمّدة لحظة الاعتماد — تظهر في ورقة النتائج الرسمية
+  approvedStampUrl     String?
+  approvedSignatureUrl String?
+  approvedSignerName   String?
+  scaleSnapshot  String?   // JSON لقطة نطاقات التقدير وقت الاعتماد — سجل تاريخي
+  autoApproved   Boolean   @default(false) // اعتماد آلي كامل (تصحيح آلي خالص)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  exam      Exam                @relation(fields: [examId], references: [id], onDelete: Cascade)
+  audits    ExamResultAuditLog[]
+  certificate Certificate?
+
+  @@unique([examId, userId])
+  @@index([examId])
+  @@index([userId])
+  @@index([ownerId])
+  @@index([roomId])
+}
+
+// سجل تدقيق النتائج — كل اعتماد أو تعديل درجة أو تعليق أو إجراء شهادة يُسجل
+// بالفاعل والسبب والوقت وقيم ما قبل وبعد — لا تغيير بلا سجل
+model ExamResultAuditLog {
+  id        String   @id @default(cuid())
+  resultId  String
+  action    String   // APPROVE | EDIT_SCORE | EDIT_FEEDBACK | ISSUE_CERT | REVOKE_CERT | AUTO_SUBMIT | AI_SUGGEST
+  detail    String?  // سبب التعديل أو وصف الإجراء
+  before    String?  // JSON قبل التغيير
+  after     String?  // JSON بعد التغيير
+  actorId   String
+  actorName String   @default("")
+  at        DateTime @default(now())
+  result ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+}
+
+// قسم داخل اختبار — يجمع الأسئلة بعنوان وتعليمات خاصة به ويُعرض بترتيبه
+// الأسئلة تشير إليه بمعرف نصي (sectionId) بلا مفتاح أجنبي — يُدقق تطبيقياً عند الحفظ
+model ExamSection {
+  id           String @id @default(cuid())
+  examId       String
+  title        String
+  instructions String?
+  order        Int    @default(0)
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([examId])
+}
+
+// ختم وتوقيع صاحب الحساب (أستاذ أو مؤلف) — يُستخدم في الشهادات والوثائق التي يصدرها ضمن صلاحياته.
+// صورة بصرية محفوظة لكل حساب حصراً — لا تُعد توقيعاً إلكترونياً قانونياً معتمداً وتظهر مع إقرار بذلك
+model AuthorStamp {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // SIGNATURE (توقيع) | STAMP (ختم)
+  url       String   // مسار الصورة تحت /uploads/stamps — PNG شفاف مفضّل
+  scale     Float    @default(1)   // نسبة العرض داخل الشهادة
+  opacity   Float    @default(1)   // شفافية العرض 0..1
+  active    Boolean  @default(true) // النسخة المستخدمة في الإصدار — البديلة مخزنة كسجل
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, kind])
+}
+
+// قالب تصميم الشهادة — أنظمة جاهزة ومخصصة، وكل شهادة تحفظ لقطة قالبها
+model CertificateTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String
+  config      String   // JSON: ألوان، نمط إطار، خط، خلفية، شعارات المؤسسات المشاركة، خانات التواقيع
+  isSystem    Boolean  @default(false) // القوالب النظامية الثابتة — لا تعدلها ولا تحذفها إلا سكربت التهيئة
+  createdById String?  // صاحب القالب الخاص — null للقوالب النظامية
+  createdAt   DateTime @default(now())
+
+  @@index([isSystem])
+  @@index([createdById])
+}
+
+// الشهادة — رقم فريد + رمز QR للتحقق العام + لقطة كاملة من بيانات النتيجة
+// حتى لو تغير الاختبار لاحقاً تبقى الشهادة سجلاً تاريخياً صامداً
+model Certificate {
+  id             String    @id @default(cuid())
+  serial         String    @unique // AKWAN-2026-XXXXXXXX
+  resultId       String    @unique
+  examId         String
+  roomId         String
+  userId         String
+  userName       String    // اسم المستفيد كما في ملفه وقت الإصدار
+  examTitle      String
+  subjectName    String?   // اسم المادة أو البرنامج وقت الإصدار — لقطة تاريخية
+  issuerName     String    // اسم الأستاذ أو الجهة المصدرة
+  finalScore     Float
+  maxScore       Float
+  percentage     Float
+  gradeLabel     String
+  templateId     String?
+  // لقطة ختم وتوقيع المُصدر لحظة الإصدار — لا يتغير لاحقاً حتى لو حدّث الأستاذ ختمه
+  stampUrl       String?
+  signatureUrl   String?
+  praiseText     String?   // نص الثناء المخصص المأخوذ من الاختبار وقت الإصدار
+  templateSnapshot String?  // JSON: لقطة كاملة مجمّدة من قالب تصميم الشهادة لحظة الإصدار (الألوان والإطار والشعارات والتواقيع) — الشهادة سجل تاريخي صامد
+  issuedById     String
+  issuedAt       DateTime  @default(now())
+  status         String    @default("ACTIVE") // ACTIVE | REVOKED
+  revokedAt      DateTime?
+  revokedReason  String?
+  revokedByName  String?
+  result ExamResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([examId])
+  @@index([status])
+}
+
+// ============ STUDIO WORKSHOP (ورشة التنسيق والتاليف الجماعية) ============
+// جلسة عمل حية يجتمع فيها أعضاء أكوان للتنسيق والتاليف داخل الاستديو:
+// محرر شبيه بوورد + مصمم أغلفة شبيه بكانفا + ملفات وكتب + مكالمة داخل الجلسة
+// ثم المعاينة الأخيرة → التصويت → الصلاحيات والتواقيع → النشر.
+
+model StudioSession {
+  id           String    @id @default(cuid())
+  title        String
+  status       String    @default("EDITING") // EDITING | PREVIEW | VOTING | SIGNING | PUBLISHED
+  hostId       String
+  hostName     String    @default("")
+  meetingId    String?   // اجتماع أنشأ الورشة
+
+  // إعدادات الوثيقة الشبيهة بوورد
+  docContent   String    @default("") // HTML غني
+  fontFamily   String    @default("Amiri")
+  fontSize     Int       @default(18)
+  lineHeight   Float     @default(1.9)
+  textColor    String    @default("#1f2937")
+  align        String    @default("right") // right | center | justify | left
+  paperSize    String    @default("A4")    // A4 | A5 | B5 | LETTER
+  paperWidth   Float     @default(210)     // mm
+  paperHeight  Float     @default(297)     // mm
+  marginMm     Float     @default(20)
+  orientation  String    @default("PORTRAIT") // PORTRAIT | LANDSCAPE
+
+  // الغلاف الشبيه بكانفا
+  coverConfig  String?   // JSON {bgType,bg1,bg2,bgImage,frame,title:{...},subtitle:{...},author:{...},deco}
+
+  // مستند الاستديو المرتبط بالورشة — الورشة جزء من استديو التأليف وليست واجهة منفصلة
+  docId        String?
+
+  // النشر
+  publishedBookId String?
+  price        Float     @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  participants StudioParticipant[]
+  files        StudioFile[]
+  votes        StudioVote[]
+  signatures   StudioSignature[]
+
+  @@index([hostId])
+  @@index([status])
+}
+
+// مشارك في ورشة الاستديو — دوره وصلاحيات التعديل والتوقيع وحضوره الحي (onlineAt)
+model StudioParticipant {
+  id        String   @id @default(cuid())
+  sessionId String
+  userId    String
+  userName  String
+  role      String   @default("EDITOR") // HOST | EDITOR | VIEWER | SIGNER
+  canEdit   Boolean  @default(true)
+  canSign   Boolean  @default(true)
+  joinedAt  DateTime @default(now())
+  onlineAt  DateTime @default(now())
+
+  session StudioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+}
+
+// ملف أو كتاب مرفق بالورشة — البيانات الوصفية في meta ومن أضافه ومتى
+model StudioFile {
+  id          String   @id @default(cuid())
+  sessionId   String
+  name        String
+  kind        String   @default("FILE") // FILE | BOOK
+  refId       String?  // معرف الكتاب عند kind=BOOK، أو معرف DocFile عند الرفع الحقيقي
+  url         String?  // مسار الملف الحقيقي داخل /uploads/files — يتيح العرض داخل الورشة
+  mime        String?  // نوع MIME للملف الحقيقي
+  size        Int?     // الحجم بالبايت للملف الحقيقي
+  meta        String?  // JSON {size,note,bookTitle,...}
+  addedById   String
+  addedByName String   @default("")
+  createdAt   DateTime @default(now())
+
+  session StudioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// صوت موافقة/رفض على الورشة — صوت واحد لكل مشارك (مفتاح مركب sessionId+userId)
+model StudioVote {
+  id        String   @id @default(cuid())
+  sessionId String
+  userId    String
+  userName  String
+  approve   Boolean
+  note      String?
+  createdAt DateTime @default(now())
+
+  session StudioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+}
+
+// توقيع إقرار النشر في الورشة — صفة الموقّع وزمن التوقيع (توقيع واحد لكل مشارك)
+model StudioSignature {
+  id        String   @id @default(cuid())
+  sessionId String
+  userId    String
+  userName  String
+  roleLabel String   @default("عضو") // وصف صفة الموقّع
+  signedAt  DateTime @default(now())
+
+  session StudioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([sessionId])
+}
+
+// ============ DOC STUDIO — استديو المستندات الاحترافي ============
+
+// مستند استديو المستندات: دفتر/مجلة/بروشور/كتاب — الصفحات JSON والإعدادات والتعليقات والسبورة
+model DocDocument {
+  id         String   @id @default(cuid())
+  ownerId    String
+  ownerName  String   @default("")
+  type       String   @default("notebook") // notebook | magazine | brochure | book
+  title      String
+  template   String   @default("classic")
+  meta       String   @default("{}") // JSON: pageSize, orientation, margins, bgColor, border, watermark, columns, pageNumbers, header, footer, comments[], board{}, language, fontFamily, fontSize, lineHeight, targetPages, chapterHeadings, showReferences, showFootnotes, notes[]
+  content    String   @default("[]") // JSON: DocPage[]
+  visibility String   @default("private") // private | members
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  versions      DocVersion[]
+  collaborators DocCollaborator[]
+  references    DocReference[]
+  files         DocFile[]
+  agentEdits    DocAgentEdit[]
+
+  @@index([ownerId])
+  @@index([updatedAt])
+}
+
+// مشارك في مشروع تأليف — الصلاحيات الموحدة بين الاستديو والورشة، والقرار النهائي للمالك على الخادم
+model DocCollaborator {
+  id               String   @id @default(cuid())
+  docId            String
+  userId           String
+  userName         String   @default("")
+  role             String   @default("VIEWER") // AUTHOR | EDITOR | REVIEWER | VIEWER — المالك ضمن ownerId وليس هنا
+  canEdit          Boolean  @default(false)
+  canComment       Boolean  @default(true)
+  canInvite        Boolean  @default(false)
+  canManageWorkshop Boolean @default(false)
+  canStartCall     Boolean  @default(false)
+  canUploadFiles   Boolean  @default(false)
+  canExport        Boolean  @default(false)
+  status           String   @default("ACTIVE") // INVITED | ACTIVE | DECLINED
+  note             String?
+  createdAt        DateTime @default(now())
+
+  doc DocDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@unique([docId, userId])
+  @@index([userId])
+}
+
+// مرجع أو حاشية أو اقتباس موثق — بيانات المصدر تُستمد من الملف أو المستخدم فقط ولا تُخترع أبداً،
+// والحقول الناقصة تُعلَّم بدل التخمين، والمقطع الأصلي excerpt يحفظ للتحقق
+model DocReference {
+  id           String   @id @default(cuid())
+  docId        String
+  kind         String   @default("REFERENCE") // REFERENCE | FOOTNOTE | ENDNOTE | QUOTE — قائمة مراجع | حاشية سفلية | حاشية ختامية | اقتباس مباشر
+  style        String   @default("APA")       // APA | MLA | CHICAGO | IEEE — نمط التوثيق
+  quoteType    String   @default("PARAPHRASE") // LITERAL | PARAPHRASE — تمييز الاقتباس الحرفي من إعادة الصياغة
+  author       String?  // بيانات المؤلف/العنوان/الناشر/السنة — كلها اختيارية، والناقص يُطلب من المستخدم
+  title        String?
+  publisher    String?
+  year         String?
+  page         String?  // رقم الصفحة أو الموضع عند التحقق منه فقط
+  url          String?  // رابط المصدر أو اسم الملف
+  accessDate   String?  // تاريخ الوصول للمصادر الإلكترونية
+  excerpt      String?  // المقطع الأصلي الذي استند إليه — يُعرض عند طلب التحقق
+  sourceFileId String?  // ربط بملف الاستديو المصدر
+  note         String?  // نص الحاشية أو الإحالة داخل النص
+  inserted     String   @default("NO") // YES | NO — هل أُدرج في نص المستند
+  addedById    String
+  addedByName  String   @default("")
+  createdAt    DateTime @default(now())
+
+  doc DocDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
+}
+
+// ملف مرفق بمشروع التأليف — النص المستخرج يُحفظ لتحليل الوكيل والتوثيق، والمحمي يمنع النسخ
+model DocFile {
+  id          String   @id @default(cuid())
+  docId       String
+  name        String
+  url         String
+  mime        String   @default("")
+  size        Int      @default(0)
+  pages       String?  @default("") // JSON مصفوفة نصوص الصفحات للـ PDF — أو نص كامل لغيره؛ فارغ = غير قابل للتحليل
+  protected   Boolean  @default(false) // ملف محمي — يُمنع نسخ محتواه واستخراج نصه
+  addedById   String
+  addedByName String   @default("")
+  createdAt   DateTime @default(now())
+
+  doc DocDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
+}
+
+// تعديل مقترح من وكيل أكوان — لا يُطبق على النص إلا بموافقة صاحب الصلاحية،
+// والأصل محفوظ للتراجع، ومصدر كل إضافة موثق بمرجع DocReference
+model DocAgentEdit {
+  id          String    @id @default(cuid())
+  docId       String
+  userId      String    // صاحب الصلاحية الذي طلب التنفيذ — الوكيل يرث صلاحياته ولا يتجاوزها
+  kind        String    @default("SUGGESTION") // SUGGESTION | APPROVAL_INSERT | SCOPED_EXEC
+  mode        String    @default("suggest")    // suggest | approval | scoped — أوضاع الإذن الثلاثة
+  scope       String?   // وصف النطاق المسموح في وضع التنفيذ المحدد
+  pageId      String?   // الصفحة/الموضع المستهدف في المستند
+  original    String?   // النص الأصلي قبل التعديل — للتراجع والمقارنة
+  proposal    String    // النص المقترح
+  sourceRefId String?   // مرجع توثيق مصدر الإضافة إن وُجد
+  status      String    @default("PROPOSED") // PROPOSED | ACCEPTED | REJECTED | REVERTED
+  appliedAt   DateTime?
+  revertedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  doc DocDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId, status])
+}
+
+// نسخة محفوظة من محتوى مستند — سجل التعديلات واستعادة النسخ السابقة
+model DocVersion {
+  id        String      @id @default(cuid())
+  docId     String
+  content   String
+  label     String      @default("")
+  createdAt DateTime    @default(now())
+  doc       DocDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
+
+  @@index([docId])
+}
+
+// ============================================================================
+// ============ COMMS — منظومة الاجتماعات والتواصل الموحدة (أكوان) ============
+// ============================================================================
+// كل ما يلي يخدم: التقويم الشخصي، مركز الإشعارات، الوكز، غرفتي الخاصة،
+// صفحة الاجتماعات بحالاتها، أرشيف الاجتماعات، وطلبات الانضمام إلى الغرف.
+
+// إشعار موحد في مركز الإشعارات — لكل مستخدم قائمته الخاصة مصنفة حسب النوع
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   // المستلم
+  category  String   @default("comm") // meeting | comm | calendar | nudge — التصنيف الأعلى
+  type      String   // اسم الحدث: meeting_invite | meeting_started | message_new | nudge ...
+  title     String   // عنوان مختصر يظهر في المركز والتنبيه الفوري
+  body      String?  // نص تفصيلي اختياري
+  data      String?  // JSON: meetingId, roomKey, fromUserId, eventId ... لاستهلاك الواجهة
+  // مفتاح منع التكرار: لن يُرسل إشعاران لنفس الحدث (null = بلا منع — يقبل التكرار)
+  dedupeKey String?  @unique
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
+  @@index([userId, category])
+}
+
+// تفضيلات التنبيه لكل مستخدم — كتم التصنيفات والأنواع وعدم الإزعاج والوكز
+model NotificationSettings {
+  userId         String  @id
+  muteCategories String  @default("")  // CSV: meeting,comm,calendar,nudge — تصنيفات مكتومة كلياً
+  muteTypes      String  @default("")  // CSV من أسماء الأنواع — أنواع مفردة مكتومة
+  dndEnabled     Boolean @default(false) // وضع عدم الإزعاج: يخزن الإشعار دون بث فوري
+  dndFrom        Int     @default(0)   // بداية النافذة: دقيقة من منتصف الليل (0-1439)
+  dndTo          Int     @default(1439) // نهاية النافذة
+  nudgeMuted     Boolean @default(false) // كتم كل الوكز الواردة (تُسجل بحالة muted دون بث)
+  pushEnabled    Boolean @default(true)  // البث الفوري عبر المقبس للهاتف/الواجهة
+}
+
+// وكزة تواصل سريع — تنبيه خفيف دون كتابة رسالة، محكوم بسياسة منع الإزعاج
+model Nudge {
+  id         String   @id @default(cuid())
+  fromUserId String
+  fromName   String   @default("")
+  toUserId   String
+  kind       String   @default("generic") // generic | meeting_late | invite_reminder | join_request | room_invite
+  meetingId  String?  // وكزة مشارك متأخر عن اجتماع بعينه
+  roomId     String?  // وكزة دعوة غرفة — رابط الغرفة المستهدفة لفتحها من الإشعار
+  note       String?  // ملاحظة اختيارية مع الوكزة
+  status     String   @default("sent")    // sent | seen | muted — حالة الاستجابة
+  createdAt  DateTime @default(now())
+
+  @@index([toUserId, createdAt])
+  @@index([fromUserId, createdAt])
+}
+
+// حظر استقبال الوكز من مستخدم بعينه — حماية من الإزعاج
+model NudgeBlock {
+  id        String   @id @default(cuid())
+  ownerId   String   // من يحظر الوكز الواردة من الآخر
+  blockedId String   // المحظور
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, blockedId])
+  @@index([ownerId])
+}
+
+// غرفتي الخاصة — غرفة شخصية دائمة واحدة لكل مستخدم، مساحة تجهيز واجتماعات
+// لا تُنشأ غرفة لكل مدعو: جميع المدعوين يجتمعون في جلسة الاجتماع نفسها
+model PrivateRoom {
+  id              String    @id @default(cuid())
+  ownerId         String    @unique
+  title           String    @default("غرفتي الخاصة")
+  topic           String?   // موضوع الاجتماع المجهّز مسبقاً
+  agenda          String?   // جدول الأعمال المجهّز مسبقاً
+  activeMeetingId String?   // الجلسة الحية القائمة الآن (إن وجدت)
+  lastOpenedAt    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([ownerId])
+}
+
+// دعوة اجتماع — إلى مستخدم مسجل أو عبر رابط برمز آمن محدد الصلاحية والمدة
+model MeetingInvitation {
+  id            String    @id @default(cuid())
+  meetingId     String?   // دعوة اجتماع (مجدول أو جلسة غرفة خاصة قائمة)
+  privateRoomId String?   // دعوة من داخل غرفتي الخاصة
+  fromUserId    String
+  fromName      String    @default("")
+  toUserId      String?   // المدعو المسجل (null لو دعوة رابط لبريد)
+  toEmail       String?
+  token         String    @unique // رمز رابط الدعوة الآمن /?invite=TOKEN
+  message       String?
+  status        String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | CANCELLED | EXPIRED
+  expiresAt     DateTime? // مدة صلاحية الدعوة
+  createdAt     DateTime  @default(now())
+
+  @@index([toUserId, status])
+  @@index([meetingId])
+  @@index([fromUserId])
+}
+
+// طلب انضمام إلى اجتماع/غرفة — خاضع لموافقة المالك
+model MeetingRequest {
+  id          String   @id @default(cuid())
+  fromUserId  String
+  fromName    String   @default("")
+  ownerUserId String   // المالك الذي يوافق أو يرفض
+  roomKey     String   // meeting-<id> | shared-<roomId>
+  title       String?  // عنوان الهدف وقت الطلب (للعرض في السجل)
+  status      String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  createdAt   DateTime @default(now())
+
+  @@index([ownerUserId, status])
+  @@index([fromUserId, status])
+}
+
+// حدث تقويم شخصي — موعد فرعي أو اجتماع فعلي مرتبط بمكان التزام
+model CalendarEvent {
+  id              String    @id @default(cuid())
+  userId          String    // المالك
+  title           String
+  description     String?
+  startAt         DateTime
+  endAt           DateTime
+  kind            String    @default("personal") // personal | meeting | discussion — نوع الموعد
+  visibility      String    @default("PRIVATE")  // PRIVATE | PUBLIC | DISCUSSION — خاص أو عام أو نقاش
+  recurrence      String    @default("NONE")     // NONE | DAILY | WEEKLY | MONTHLY — التكرار
+  recurrenceUntil DateTime? // نهاية سلسلة التكرار (اختياري)
+  parentId        String?   // الحدث الأصلي في سلسلة التكرار
+  meetingId       String?   // الاجتماع المرتبط (موعد اجتماع فعلي بحالة حية)
+  roomId          String?   // رابط الغرفة المولدة تلقائياً
+  notes           String?   // ملاحظات مرتبطة بالموعد
+  attachments     String?   // JSON [{name,size,type}] — ملفات مرتبطة
+  reminders       Int       @default(15)         // التذكير قبل الموعد بالدقائق
+  status          String    @default("SCHEDULED") // SCHEDULED | COMPLETED | CANCELLED
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  participants CalendarEventParticipant[]
+
+  @@index([userId, startAt])
+  @@index([meetingId])
+}
+
+// مشارك في موعد تقويم — دعوة جهة اتصال للحضور
+model CalendarEventParticipant {
+  id       String @id @default(cuid())
+  eventId  String
+  userId   String
+  userName String  @default("")
+  response String @default("PENDING") // PENDING | ACCEPTED | DECLINED
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+}
+
+// أرشيف الاجتماعات — لقطة نهائية دائمة لكل اجتماع منتهٍ (لكل المشاركين حسب صلاحياتهم)
+model MeetingArchive {
+  id           String    @id @default(cuid())
+  meetingId    String    @unique
+  title        String
+  kind         String    @default("public") // private | public | discussion
+  hostId       String
+  hostName     String    @default("")
+  scheduledAt  DateTime?
+  startedAt    DateTime?
+  endedAt      DateTime?
+  durationMin  Int       @default(0)         // المدة الفعلية بالدقائق
+  participants String    @default("[]")      // JSON [{userId,name,role,response}]
+  agenda       String?
+  notes        String?
+  summary      String?   // ملخص الاجتماع إن وُلّد
+  files        String?   // JSON — الملفات المرتبطة
+  recording    String?   // بلا تسجيل تلقائي — فقط بموافقة صريحة مستقبلاً
+  createdAt    DateTime  @default(now())
+
+  @@index([hostId])
+}
+
+// المتابعة — علاقة متابعة مباشرة بين عضوين: المتابِع يتابع ملف المتابَع
+// أساس قائمتي «المتابِعون» و«يتابعهم» في الملف الشخصي — بلا وساطة ولا موافقة
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String   // المتابِع — من يتتبع
+  followingId String   // المتابَع — صاحب الملف المتتبَع
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("followsOut", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("followsIn", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+  @@index([followerId])
+}
+
+// ============ AKWAN AI — العقل الذكي للمنصة ============
+
+// خيط محادثة مع أكوان الذكي — محادثة محفوظة بالسياق الكامل لكل مستخدم
+model AkwanThread {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String   @default("محادثة جديدة")
+  projectId String?  // ربط اختياري بمشروع استديو النشر ليكون سياق المحادثة
+  scopeType String?  // نطاق المحادثة: room | workshop | doc | meeting — الوكيل جزء من مساحة العمل
+  scopeId   String?  // معرف المساحة ضمن النطاق (غرفة/ورشة/مستند/اجتماع)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  messages  AkwanMessage[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, scopeType, scopeId])
+}
+
+// رسالة داخل خيط أكوان — نص، مهارة منفذة، مصادر بحث JSON، ومرفق/مخرج صورة
+model AkwanMessage {
+  id        String      @id @default(cuid())
+  threadId  String
+  role      String      // user | assistant
+  content   String
+  skill     String?     // معرف المهارة المنفذة لرسالة المساعد (اختياري)
+  sources   String?     // JSON: نتائج البحث [{name,url,snippet,host_name,date}]
+  image     String?     // data URL — مرفق المستخدم أو صورة مولّدة
+  createdAt DateTime    @default(now())
+  thread    AkwanThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+}
+
+// سجل تنفيذ مهارات أكوان — للتدقيق وقياس الأداء وتطور الوكيل
+model AkwanSkillRun {
+  id        String   @id @default(cuid())
+  userId    String
+  skill     String
+  status    String   @default("ok") // ok | error
+  summary   String?  // سطر موجز عن المخرجة أو سبب الخطأ
+  ms        Int?     // زمن التنفيذ بالمللي ثانية
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// صلاحية إدارية مرنة — تُمنح وتُسحب دون إعادة بناء التطبيق.
+// ADMIN يملك كل الصلاحيات ضمنياً؛ هذه الصفوف تمدّد الصلاحيات لمن دون الدور،
+// ومفاتيحها سلاسل قابلة للتوسعة (governance.view، calls.view، rooms.manage...)
+model AdminPermission {
+  id        String   @id @default(cuid())
+  userId    String
+  perm      String   // مفتاح الصلاحية — يُضاف مستقبلاً دون تغيير المخطط
+  grantedBy String   // معرف المانح (ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation("adminPerms", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, perm])
+  @@index([userId])
+}
+
+// سجل التدقيق الإداري — كل إجراء حساس يُدوَّن بفاعله وهدفه ووصفه الموجز.
+// سجل للعرض فقط: لا يُعدَّل ولا يُحذف من الواجهة، والخصوصية تُحفظ بعدم تسجيل محتوى خاص
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String   // GRANT_PERM | REVOKE_PERM | ROOM_SET_STATUS | REQUEST_DECIDE | INVITATION_REVOKE
+  targetType String   // USER | ROOM | REQUEST | INVITATION | SESSION
+  targetId   String
+  detail     String?  // وصف موجز بالعربية — بلا محتوى خاص أو بيانات حساسة
+  createdAt  DateTime @default(now())
+  actor      User     @relation("adminAuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}
+
+// ============================================================================
+// ============ SOCIAL & WALLET — المحفظة الموحدة والطبقة الاجتماعية ============
+// ============================================================================
+
+// حساب المحفظة الموحد لكل عضو — الرصيد القابل للاستخدام والمحجوز والمعلق
+// الرصيد يتغذى من: الإيداع (عند تهيئة مزود)، أرباح البيع، التحويلات الواردة
+// ويُخصم منه: الشراء بالمحفظة، التحويلات الصادرة، طلبات السحب (بحجز ذري)
+model WalletAccount {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  balance         Float    @default(0)   // الرصيد الكلي (يشمل ما هو محجوز)
+  heldBalance     Float    @default(0)   // المحجوز لطلبات سحب قيد المعالجة — غير قابل للسحب مجدداً
+  pendingDeposit  Float    @default(0)   // إيداعات معلقة بانتظار تأكيد مزود الدفع
+  totalTopUp      Float    @default(0)   // إجمالي ما أودع فعلياً
+  totalSpent      Float    @default(0)   // إجمالي ما أُنفق على الشراء
+  totalWithdrawn  Float    @default(0)   // إجمالي ما سُحب فعلياً
+  updatedAt       DateTime @updatedAt
+
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ledger WalletLedger[]
+
+  @@index([userId])
+}
+
+// الدفتر المالي غير القابل للتعديل المباشر — قيد مزدوج بسيط لكل حركة مالية:
+// اتجاه القيد والمبلغ ونوعه ومرجعه ورصيد ما بعد القيد ومفتاح عدم التكرار
+model WalletLedger {
+  id             String   @id @default(cuid())
+  userId         String
+  walletAccountId String
+  direction      String   // CREDIT إضافة | DEBIT خصم
+  amount         Float
+  kind           String   // SEED | DEPOSIT | PURCHASE | ROYALTY | TRANSFER_IN | TRANSFER_OUT | WITHDRAWAL_HOLD | WITHDRAWAL_COMPLETE | WITHDRAWAL_RELEASE | REFUND | FEE | ADJUSTMENT
+  refType        String?  // sale | withdrawal | transfer | deposit | story ...
+  refId          String?
+  balanceAfter   Float    // لقطة الرصيد بعد القيد — للتسوية والمطابقة
+  idempotencyKey String?  @unique // مفتاح عدم التكرار — نفس الحركة لا تُقيّد مرتين أبداً
+  note           String?
+  createdAt      DateTime @default(now())
+
+  account WalletAccount @relation(fields: [walletAccountId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([kind])
+}
+
+// طلب إيداع عبر مزود دفع — يبقى AWAITING_PROVIDER حتى تأكيد الويبوك الموقع؛
+// لا رصيد قبل تأكيد الخادم (لا يعتمد إيداع من استجابة الواجهة أبداً)
+model Deposit {
+  id             String    @id @default(cuid())
+  userId         String
+  providerCode   String    // PAYPAL | MASTERCARD | ...
+  amount         Float     // المبلغ الأصلي بعملة المزود
+  currency       String    @default("USD")
+  feeAmount      Float     @default(0)
+  convertedAmount Float?   // المبلغ المحول بالريال إن وُجد
+  exchangeRate   Float?    // سعر الصرف المسجل لحظة التنفيذ
+  status         String    @default("AWAITING_PROVIDER") // AWAITING_PROVIDER | COMPLETED | FAILED | CANCELLED
+  reference      String    @unique // مرجع الطلب DP-...
+  idempotencyKey String    @unique
+  providerRef    String?   // مرجع المزود عند التأكيد
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// تهيئة مزود دفع — الحالة الصادقة قبل وبعد الربط:
+// NOT_CONFIGURED لم يوفر المدير المفاتيح | ACTIVE مُختبر ومتاح | DISABLED معطل يدوياً
+// لا يظهر للمستخدم «متاح» أبداً قبل انتقال الحالة إلى ACTIVE من الإدارة
+model PaymentProviderConfig {
+  id         String   @id @default(cuid())
+  code       String   @unique // PAYPAL | MASTERCARD | ...
+  nameAr     String
+  nameEn     String
+  kind       String   @default("GATEWAY") // GATEWAY (إيداع ودفع) | PAYOUT (سحب)
+  status     String   @default("NOT_CONFIGURED")
+  configJson String   @default("{}") // بيانات الاعتماد المشفرة — لا تُعاد للواجهة أبداً إلا مقنّعة
+  currencies String   @default("USD,SAR") // العملات المدعومة
+  countries  String?  // بلدان الدعم CSV (اختياري)
+  notes      String?
+  updatedAt  DateTime @updatedAt
+
+  webhooks PaymentWebhookLog[]
+}
+
+// سجل إشعارات الويبوك الواردة من مزودي الدفع — بالتوقيع الموقع أو الفاشل، للتدقيق
+model PaymentWebhookLog {
+  id             String   @id @default(cuid())
+  providerCode   String
+  signatureValid Boolean
+  eventType      String?
+  payload        String   @default("{}")
+  processed      Boolean  @default(false)
+  note           String?
+  createdAt      DateTime @default(now())
+
+  provider PaymentProviderConfig @relation(fields: [providerCode], references: [code])
+
+  @@index([providerCode, createdAt])
+}
+
+// سعر الصرف المسحوب من مصدر موثوق (exchangerate-api عبر open.er-api.com) مع صلاحية
+// — لا سعر ثابت ولا عشوائي: المصدر والتاريخ والصلاحية مسجلون، والقيمة تعاد من الكاش حتى انتهاء مدته
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  base      String   @default("USD")
+  quote     String   // SAR | USD | ...
+  rate      Float
+  source    String   // مصدر السعر الموثق
+  fetchedAt DateTime
+  expiresAt DateTime
+
+  @@unique([base, quote])
+}
+
+// إعدادات المنصة القابلة للضبط من لوحة الإدارة — سجل واحد id=main
+model PlatformSettings {
+  id               String   @id @default("main")
+  withdrawMinUsd   Float    @default(15) // الحد الأدنى للسحب بالدولار (15 دولاراً أو ما يعادلها)
+  withdrawFeePercent Float  @default(1)  // عمولة السحب % مستقلة عن سعر الصرف
+  depositFeePercent  Float  @default(0)
+  transferFeePercent Float  @default(0)
+  ratesTtlMin      Int      @default(60) // مدة صلاحية عرض سعر الصرف بالدقائق
+  sandboxMode      Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+}
+
+// قصة الملف الشخصي — صورة أو فيديو قصير بجمهور محدد ومدة بقاء تنتهي تلقائياً
+model ProfileStory {
+  id          String   @id @default(cuid())
+  authorId    String
+  mediaUrl    String
+  thumbUrl    String?
+  mediaKind   String   @default("IMAGE") // IMAGE | VIDEO
+  caption     String?
+  audience    String   @default("PUBLIC") // PUBLIC | CONTACTS | FOLLOWERS | CUSTOM
+  allowedIds  String?  // CSV معرفات مستخدمين مسموح لهم — لجمهور CUSTOM
+  repliesOn   Boolean  @default(true) // من يستطيع الرد/التفاعل
+  viewsCount  Int      @default(0)
+  expiresAt   DateTime // الإزالة التلقائية عند انتهاء المدة
+  createdAt   DateTime @default(now())
+
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views  StoryView[]
+
+  @@index([authorId, expiresAt])
+}
+
+// مشاهدة قصة — واحد لكل مشاهِر لكل قصة، وعدد المشاهدات يظهر لصاحب القصة فقط
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  viewerId String
+  viewedAt DateTime @default(now())
+
+  story ProfileStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User        @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+}
+
+// اهتمام معرفي للمستخدم — أساس محرك المطابقة (موضوعات مفضلة معلنة من صاحبها)
+model UserInterest {
+  id       String   @id @default(cuid())
+  userId   String
+  topic    String   // موضوع موحّد الأحرف — مطابقة بالمقارنة الحرفية الموحدة
+  source   String   @default("SELF") // SELF إعلان ذاتي | AUTO مشتق
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topic])
+  @@index([topic])
+}
+
+// رف المستخدم — كتاب يقرؤه أو قرأه أو في قائمة الرغبات أو يملكه من مشترياته
+model UserBook {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String
+  status    String   @default("READING") // READING | READ | WISHLIST
+  note      String?
+  createdAt DateTime @default(now())
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([projectId])
+}
+
+// باحث مفضل لدى المستخدم — أساس اقتراح الباحثين في المجالات المشتركة
+model FavoriteResearcher {
+  id           String   @id @default(cuid())
+  userId       String   // صاحب القائمة
+  researcherId String   // الباحث المفضل
+  createdAt    DateTime @default(now())
+
+  user       User @relation("interestOwner", fields: [userId], references: [id], onDelete: Cascade)
+  researcher User @relation("researcherSubject", fields: [researcherId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, researcherId])
+  @@index([researcherId])
+}
+
+// نتيجة مطابقة بين عضوين — الدرجة والأسباب الواضحة (نصوص سبب) والموضوعات المشتركة
+model UserMatch {
+  id         String   @id @default(cuid())
+  userId     String   // صاحب الاقتراح
+  matchedId  String   // المرشّح المقترح
+  score      Float    @default(0)
+  reasons    String   @default("[]") // JSON [{icon,text}]
+  topics     String   @default("")   // CSV الموضوعات المشتركة
+  status     String   @default("ACTIVE") // ACTIVE | DISMISSED
+  createdAt  DateTime @default(now())
+
+  user     User @relation("matchSubject", fields: [userId], references: [id], onDelete: Cascade)
+  matched  User @relation("matchCandidate", fields: [matchedId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchedId])
+  @@index([userId, score])
+}
+
+// توصية كتاب لمستخدم — نوعها وسببها النصي الواضح ودرجتها
+model BookRecommendation {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String
+  kind      String   // INTEREST | SIMILAR | NEW_FIELD | BESTSELLER
+  reason    String   // سبب التوصية نصاً — يُعرض للمستخدم دائماً
+  score     Float    @default(0)
+  createdAt DateTime @default(now())
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project PublishingProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([userId, score])
+}
+
+// حدث توليد توصيات — سجل تدقيق لحفظات المحرك (متى ولمن وبأي حجم)
+model RecommendationEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // PEOPLE | BOOKS
+  payload   String   @default("{}") // JSON ملخص الدفعة {count,topics...}
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// ملاحظات المستخدم على التوصيات — إعجاب/استبعاد/تفاعل لتحسين الجودة
+model RecommendationFeedback {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String   // PERSON | BOOK
+  targetId  String
+  action    String   // LIKE | DISMISS | VIEW | FOLLOW | BUY
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// حظر مستخدم — يمنع الرسائل وطلبات الاتصال وطلبات التواصل من المحظور
+model BlockUser {
+  id        String   @id @default(cuid())
+  ownerId   String   // من يحظر
+  blockedId String   // المحظور
+  reason    String?
+  createdAt DateTime @default(now())
+
+  owner   User @relation("blocker", fields: [ownerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, blockedId])
+  @@index([ownerId])
+}
+
+// إبلاغ عن مستخدم — يصل للإدارة بحالة فحص
+model UserReport {
+  id        String   @id @default(cuid())
+  reporterId String
+  targetId  String
+  reason    String   // SPAM | ABUSE | FAKE | COPYRIGHT | OTHER
+  details   String?
+  status    String   @default("OPEN") // OPEN | REVIEWED | RESOLVED
+  createdAt DateTime @default(now())
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([targetId])
+  @@index([status])
+}
+
+// صلاحية اتصال — قواعد صاحب الملف: من يستطيع الاتصال به ولمن أذن بالاتصال مباشرة
+// ومن حظر طلبات الاتصال من مستخدم بعينه، مع مدة صلاحية اختيارية للأذونات المباشرة
+model CallPermission {
+  id        String    @id @default(cuid())
+  ownerId   String    // صاحب الصلاحية (من يحدد من يتصل به)
+  kind      String    // RULE_ALL | RULE_CONTACTS | RULE_FOLLOWERS | ALLOW_USER | BLOCK_USER
+  granteeId String    @default("*") // معرف المستخدم لأصناف ALLOW_USER/BLOCK_USER و * للقواعد العامة
+  expiresAt DateTime? // انتهاء الأذن المباشر إن حُدد
+  note      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, kind, granteeId])
+  @@index([ownerId])
+}
+
+// طلب اتصال (رنين) — يُنشأ من ملف مستخدم آخر ويمر ببوابة الصلاحيات والحظر والإعدادات؛
+// الجواب يفتح جلسة مكالمة صوتية في غرفة الزوج shared-pv-<a>-<b>
+model CallRequest {
+  id          String    @id @default(cuid())
+  callerId    String
+  targetId    String
+  roomKey     String
+  kind        String    @default("VOICE") // VOICE | VIDEO — نوع المكالمة يُخزَّن عند الرنين ويُبث مع القبول
+  status      String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | EXPIRED | CANCELLED | MISSED
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  caller User @relation("callCaller", fields: [callerId], references: [id], onDelete: Cascade)
+  target User @relation("callTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([targetId, status])
+  @@index([callerId, createdAt])
+}
+
+// حالة قراءة الرسائل لكل غرفة خاصة — أساس عدّاد غير المقروء وتقرير «قرأ»
+model MessageReadState {
+  id         String   @id @default(cuid())
+  roomId     String
+  userId     String
+  lastReadAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+// تفضيلات المحادثة لكل غرفة — كتم إشعارات محادثة بعينها
+model ThreadPref {
+  id       String   @id @default(cuid())
+  roomId   String
+  userId   String
+  muted    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+}
+
+// ============ CONTACT LINES (الخط الأول والخط الثاني والجمع الموحد) ============
+
+// إعدادات خطوط التواصل — القناة الأساسية والقناة الإضافية والجمع الموحد بينهما.
+// التحكم بها بالكامل من الطرف المستقبل للتواصل (صاحب الحساب) — المتصل لا يحدد شيئاً.
+// قيم الجمهور: EVERYONE | FOLLOWERS | CONTACTS | NONE — وقيم السياسات سلاسل موثقة في الكود
+// (SQLite لا يدعم enum في Prisma — نفس نمط باقي النماذج).
+// الحقول تتزامن مقلوباً مع تفضيلات User القديمة (messagePref/callPref/callsEnabled)
+// عند كل كتابة حتى لا يتعارض النظام الجديد مع الأبواب القديمة — الجديد هو الحاكم والقديم حاجز خلفي.
+model ContactSettings {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  // ==== الخط الأول — قناة التواصل الأساسية ====
+  primaryEnabled  Boolean @default(true)
+  primaryAudience String  @default("EVERYONE") // EVERYONE | FOLLOWERS | CONTACTS | NONE
+  primaryMessages Boolean @default(true)     // استقبال الرسائل المباشرة عبر الخط الأول
+  primaryVoice    Boolean @default(true)     // استقبال المكالمات الصوتية
+  primaryVideo    Boolean @default(true)     // استقبال مكالمات الفيديو
+
+  // ==== الخط الثاني — قناة إضافية يحدد صاحبها طبيعتها وصلاحياتها ====
+  secondaryEnabled  Boolean @default(false)
+  secondaryVisible  Boolean @default(true)  // إظهار توفر الخط الثاني للآخرين
+  secondaryAudience String  @default("CONTACTS")
+  secondaryMessages Boolean @default(false)
+  secondaryVoice    Boolean @default(false)
+  secondaryVideo    Boolean @default(false)
+
+  // ==== الجمع الموحد بين الخطين — دمج قنوات الاستقبال في طلب واحد (ليس دمج أشخاص أو محادثات) ====
+  combineEnabled Boolean @default(false)
+  combineVisible Boolean @default(true)     // إظهار إمكانية الجمع للمتصل إن سمح صاحب الحساب
+
+  // ==== الانشغال والمكالمات المتداخلة ====
+  busyManual       Boolean @default(false)   // وضع «مشغول» اليدوي — يظهر للحضور ويمنع الرنين وفق السياسة
+  secondCallPolicy String  @default("NOTIFY") // REJECT_AUTO | NOTIFY | HANGUP_CONFIRM
+  acceptDuringChat Boolean @default(true)    // استقبال مكالمة أثناء محادثة نصية نشطة
+
+  // ==== الحضور والخصوصية ====
+  // DETAILED: الحالة الدقيقة (في محادثة/مكالمة صوتية/فيديو) | GENERIC: متصل/مشغول/غير متصل فقط | HIDDEN: مخفي دوماً
+  presenceVisibility String @default("DETAILED")
+  // «أنا متاح الآن» — المفتاح اليدوي لحالة الأخضر (متاح لاستقبال التواصل والدعوات)؛
+  // بدونه يظهر المتصل «يتصفح أكوان» (الأسود) لا الأخضر
+  availableManual Boolean @default(false)
+  // من يحق له طلب مراقبة حالتي المباشرة (راقب) — EVERYONE | FOLLOWERS | CONTACTS | NONE
+  observeAudience String @default("CONTACTS")
+
+  // ==== الإشعارات لكل قناة ====
+  notifyPrimaryMessages Boolean @default(true)
+  notifyPrimaryCalls    Boolean @default(true)
+  notifySecondary       Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// أحداث أمان التواصل — سجل خفيف بلا محتوى ولا أسماء: محاولات تجاوز الخطوط والحظر
+// وسياسات الانشغال لأغراض الفحص الأمني فقط دون انتهاك خصوصية أي طرف
+model ContactSecurityEvent {
+  id        String   @id @default(cuid())
+  actorId   String   // من حاول التواصل
+  targetId  String   // الطرف المقصود
+  kind      String   // BLOCKED_ATTEMPT | LINE_DISABLED_ATTEMPT | BUSY_AUTOREJECT | SECOND_CALL_GUARD
+  via       String   @default("PRIMARY") // PRIMARY | SECONDARY | COMBINED | MESSAGE | VOICE | VIDEO
+  createdAt DateTime @default(now())
+
+  actor User @relation("contactActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+}
+
+// ============ مراقبة الحالة المباشرة «راقبه» — لا مراقبة قبل موافقة صريحة ============
+// طلب مراقبة حالة عضو: طالب المراقبة يطلب، والمُراقَب يقبل ويحدد ما يُشارك ولمدة
+// كاملة، أو يرفض فلا شيء إطلاقاً. لا محتوى شاشة ولا ملفات ولا محادثات ولا صوت —
+// الحالة العامة المصرح بها فقط. الإيقاف متاح للطرفين في أي لحظة، والانتهاء تلقائي
+// بانتهاء مدة الموافقة، وكل خطوة مقيدة هنا كسجل مقتضب يحترم الخصوصية.
+model ObservationRequest {
+  id          String    @id @default(cuid())
+  requesterId String    // طالب المراقبة
+  targetId    String    // من ستُراقب حالته
+  // PENDING بانتظار الرد | ACCEPTED مراقبة فعالة | DECLINED مرفوض
+  // CANCELLED ألغاه الطالب | STOPPED أوقفه طرف | EXPIRED انتهت المدة
+  status      String    @default("PENDING")
+  // ما وافق المُراقَب على مشاركته — JSON: { meetingTimes, examStatus, roomWaiting, transitions, duration }
+  scope       String    @default("{}")
+  requestedAt DateTime  @default(now())
+  respondedAt DateTime?
+  startsAt    DateTime? // لحظة بدء نافذة المراقبة الفعالة بعد القبول
+  expiresAt   DateTime? // نهاية مدة الموافقة — الانتهاء تلقائي بعدها
+  stoppedBy   String?   // target | requester
+  stopReason  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  events    ObservationEvent[]
+  requester User @relation("observeRequestsMade", fields: [requesterId], references: [id], onDelete: Cascade)
+  target    User @relation("observeRequestsOfMe", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([targetId, status])
+  @@index([requesterId, status])
+}
+
+// انتقال حالة أثناء نافذة مراقبة فعالة — سجل مقتضب يعرض لطالب المراقبة وفق ما أذِن به المُراقَب
+model ObservationEvent {
+  id        String   @id @default(cuid())
+  requestId String
+  at        DateTime @default(now())
+  state     String   // الحالة الجديدة — AVAILABLE | IN_MEETING | BROWSING | WAITING | IN_EXAM | OFFLINE
+  note      String?  // وصف مقتضب اختياري (بدأ اجتماعاً — إن وافق على مشاركة أوقات الاجتماعات)
+
+  request ObservationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, at])
+}
+
+// ============ ROOMS — MEETING RECORDINGS (تسجيلات الاجتماعات — قرار المضيف الصريح) ============
+// لا تسجيل خفي أبداً: السجل يُفتح فقط بضغطة زر صريحة من المضيف، وينتبه كل المشاركين
+// بعلم حي عبر خدمة الإشارات. الملفات تُكتب تحت db/recordings/ خارج public نهائياً —
+// لا رابط عام يصل إليها، وكل تشغيل/تنزيل يمر ببوابة صلاحيات أو رمز مشاركة مؤقت.
+model MeetingRecording {
+  id            String    @id @default(cuid())
+  callSessionId String?   // جلسة المكالمة المرتبطة (VideoCallSession) إن وُجدت
+  roomId        String?   // غرفة مشتركة مرتبطة إن كانت المكالمة داخلها
+  roomKey       String?   // مفتاح الغرفة shared-<id> / meeting-<id>
+  roomTitle     String    @default("")
+  meetingId     String?
+  hostId        String    // صاحب التسجيل وحده يديره — مفهرس لقائمة «تسجيلاتي»
+  hostName      String    @default("")
+  status        String    @default("RECORDING") // RECORDING | PROCESSING | READY | FAILED | DELETED
+  failReason    String?
+  // قرار ما بعد التسجيل (خاصية صريحة من المواصفة): PENDING | KEEP | DELETE
+  keepDecision  String    @default("PENDING")
+  decidedAt     DateTime?
+  decisionNote  String?
+  startedAt     DateTime  @default(now())
+  stoppedAt     DateTime?
+  durationSec   Int       @default(0)
+  sizeBytes     BigInt?
+  mimeType      String    @default("video/webm")
+  chunkCount    Int       @default(0)
+  filePath      String?   // مسار مطلق تحت db/recordings/ — لا يُخدم عبر public أبداً
+  title         String?   // عنوان يعيد المضيف تسميته
+  // نافذة الاحتفاظ: تُضبط عند الإنهاء = توقف+14 يوماً ما لم يقرر المضيف KEEP
+  expiresAt     DateTime?
+  deletedAt     DateTime?
+  deleteReason  String?   // RETENTION_EXPIRED | HOST_MANUAL
+  // رمز مشاركة مؤقت اختياري — يُلغى يدوياً أو بانتهاء مدته
+  shareToken      String?  @unique
+  shareExpiresAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([hostId, startedAt])
+  @@index([status])
+  @@index([callSessionId])
+}

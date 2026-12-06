@@ -1,0 +1,13 @@
+{
+  "name": "akwan-rooms-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "غرفة الاتصال في أكوان — خدمة تواصل فوري (socket.io) مع حفظ الرسائل",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts"
+  },
+  "dependencies": {
+    "socket.io": "^4.7.5"
+  }
+}

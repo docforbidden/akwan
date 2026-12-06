@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>أكوان AKWAN — وصف المشروع الكامل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0f1d; --bg2:#151b29; --sky-deep:#060a12;
+    --card:rgba(21,27,41,.92); --card2:rgba(13,19,34,.94);
+    --gold:#d8b565; --gold-bright:#ffd230; --gold-soft:#ecdcab; --gold-dim:#8a7434;
+    --purple:#8b6fb8; --purple-deep:#3b2f5e;
+    --ink:#f2ead6; --muted:#a8b3c7; --muted2:#8b97ad;
+    --line:rgba(216,181,101,.22); --line2:rgba(139,111,184,.25);
+  }
+  @page{ size:794px 1123px; margin:0; }
+  html,body{ margin:0; padding:0; background:var(--bg); }
+  body{ font-family:'Tajawal','Cairo',sans-serif; color:var(--ink); width:794px; }
+  h1,h2,h3,h4,.disp{ font-family:'Cairo','Tajawal',sans-serif; }
+  @media screen{ html{ background:var(--bg);} body{ margin:0 auto; } }
+  .page{ width:794px; height:1123px; position:relative; page-break-after:always; break-after:page; overflow:hidden;
+         background:linear-gradient(165deg,var(--bg2) 0%,var(--bg) 44%,var(--sky-deep) 100%); }
+  .page:last-child{ page-break-after:auto; break-after:auto; }
+  .pad{ position:absolute; inset:0; padding:56px 52px 74px; box-sizing:border-box; display:flex; flex-direction:column; }
+  .stars{ position:absolute; inset:0; background-image:
+      radial-gradient(1.4px 1.4px at 8% 22%, rgba(242,234,214,.7) 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 8%, rgba(216,181,101,.65) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 34% 30%, rgba(242,234,214,.5) 50%, transparent 51%),
+      radial-gradient(1px 1px at 45% 12%, rgba(139,111,184,.75) 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 56% 25%, rgba(242,234,214,.6) 50%, transparent 51%),
+      radial-gradient(1px 1px at 64% 6%, rgba(216,181,101,.55) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 74% 33%, rgba(242,234,214,.45) 50%, transparent 51%),
+      radial-gradient(1px 1px at 84% 15%, rgba(139,111,184,.65) 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 93% 28%, rgba(242,234,214,.55) 50%, transparent 51%),
+      radial-gradient(1px 1px at 15% 60%, rgba(139,111,184,.45) 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 70% 55%, rgba(242,234,214,.35) 50%, transparent 51%),
+      radial-gradient(1px 1px at 40% 70%, rgba(216,181,101,.4) 50%, transparent 51%),
+      radial-gradient(1.3px 1.3px at 90% 80%, rgba(242,234,214,.4) 50%, transparent 51%),
+      radial-gradient(1px 1px at 10% 88%, rgba(242,234,214,.35) 50%, transparent 51%),
+      radial-gradient(1.1px 1.1px at 55% 92%, rgba(139,111,184,.35) 50%, transparent 51%);
+    opacity:.8; }
+  .glow{ position:absolute; border-radius:50%; filter:blur(80px); opacity:.16; }
+  .planet-gold{ position:absolute; width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, #f3ddae 0%, #d8b565 34%, #a98543 62%, #59431f 100%);
+    box-shadow:0 0 40px rgba(216,181,101,.35), inset -12px -8px 22px rgba(0,0,0,.4); }
+  .planet-gold::after{ content:""; position:absolute; inset:-13px -28px; border-radius:50%;
+    border:2px solid rgba(216,181,101,.4); transform:rotate(-18deg); border-inline-start-color:transparent; border-inline-end-color:rgba(216,181,101,.14); }
+  .planet-purple{ position:absolute; width:36px; height:36px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #c9b3e8 0%, #8b6fb8 45%, #3b2f5e 100%);
+    box-shadow:0 0 18px rgba(139,111,184,.45); opacity:.85; }
+  .kicker{ display:inline-flex; align-items:center; gap:8px; color:var(--gold); font-weight:800; font-size:13px; letter-spacing:.4px; }
+  .kicker::before{ content:""; width:22px; height:2px; background:linear-gradient(90deg,var(--gold),transparent); display:inline-block; }
+  .kicker i{ width:13px; height:13px; }
+  .h-title{ font-size:30px; font-weight:900; margin:6px 0 3px; color:var(--ink); }
+  .h-sub{ color:var(--muted); font-size:13px; font-weight:400; margin:0 0 12px; }
+  .foot{ position:absolute; bottom:22px; left:52px; right:52px; display:flex; justify-content:space-between; align-items:center;
+         color:#5c6c88; font-size:10px; border-top:1px solid rgba(216,181,101,.14); padding-top:8px; }
+  .foot b{ color:var(--gold-dim); font-weight:700; }
+  .pageno{ font-family:'Cairo',sans-serif; font-weight:700; color:var(--gold-dim); }
+  .card{ background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line); border-radius:12px; padding:13px 16px; }
+  .card h3{ margin:0 0 5px; font-size:15px; font-weight:800; color:var(--gold-soft); }
+  .card p{ margin:0; font-size:12px; line-height:1.72; color:var(--muted); }
+  .chip{ display:inline-block; border:1px solid rgba(139,111,184,.4); color:#cfc3e2; background:rgba(139,111,184,.08);
+         border-radius:999px; padding:3px 11px; font-size:11px; font-weight:500; margin:0 0 6px 6px; }
+  .chip b{ color:var(--gold-soft); font-weight:700; }
+  .shot{ border:1px solid rgba(216,181,101,.35); border-radius:10px; box-shadow:0 14px 34px rgba(0,0,0,.5); display:block; }
+  .shot-fit{ max-height:296px; width:auto; max-width:100%; margin:0 auto; display:block; }
+  .cap{ color:#7c8db0; font-size:9.5px; margin-top:5px; text-align:center; }
+  .num{ font-family:'Cairo',sans-serif; font-weight:900; color:var(--gold); font-size:24px; line-height:1; }
+
+  ul.stages{ list-style:none; margin:0; padding:0; }
+  ul.stages li{ position:relative; padding-inline-start:28px; margin-bottom:8px; font-size:12.6px; line-height:1.62; color:#d9e0ec; }
+  ul.stages li .n{ position:absolute; inset-inline-start:0; top:1px; width:19px; height:19px; border-radius:6px;
+      background:rgba(216,181,101,.14); border:1px solid rgba(216,181,101,.45); color:var(--gold-bright);
+      font-family:'Cairo',sans-serif; font-weight:800; font-size:10.5px; display:flex; align-items:center; justify-content:center; }
+  ul.stages li b{ color:var(--gold-soft); font-weight:700; }
+
+  .badge-stage{ display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(216,181,101,.45); color:var(--gold-bright);
+      background:rgba(216,181,101,.08); border-radius:999px; padding:3px 12px; font-size:11px; font-weight:800; font-family:'Cairo',sans-serif; }
+  .badge-stage i{ width:12px; height:12px; }
+
+  /* جدول الأيقونات: عملها وكيفية استخدامها */
+  .icons-table{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line2); border-radius:12px; overflow:hidden; background:rgba(59,47,94,.12); }
+  .icons-table th{ background:rgba(139,111,184,.18); color:#cfc3e2; font-family:'Cairo',sans-serif; font-weight:800; font-size:11.5px; padding:7px 10px; text-align:right; border-bottom:1px solid var(--line2); }
+  .icons-table td{ padding:8px 10px; font-size:11.3px; line-height:1.6; color:var(--muted); border-bottom:1px solid rgba(139,111,184,.14); vertical-align:middle; }
+  .icons-table tr:last-child td{ border-bottom:none; }
+  .icons-table td b{ color:var(--ink); font-weight:800; font-size:12px; }
+  .icons-table td u{ color:var(--gold-soft); text-decoration:none; font-weight:700; }
+  .icons-table td s{ color:#9fb0cc; text-decoration:none; }
+  .icell{ display:flex; align-items:center; gap:8px; }
+  .icon-box{ flex:none; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+             background:linear-gradient(180deg,rgba(216,181,101,.2),rgba(216,181,101,.07)); border:1px solid rgba(216,181,101,.4); }
+  .icon-box i{ width:15px; height:15px; color:var(--gold-bright); }
+  .arrow-cell{ color:var(--gold-bright); font-size:16px; font-weight:900; text-align:center; width:34px; }
+  .arrow-svg{ position:absolute; z-index:5; filter:drop-shadow(0 2px 5px rgba(216,181,101,.35)); }
+  table.kv{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table.kv td{ padding:7px 12px; font-size:11.8px; line-height:1.6; color:var(--muted); border-bottom:1px solid rgba(216,181,101,.12); vertical-align:top; }
+  table.kv tr:last-child td{ border-bottom:none; }
+  table.kv td:first-child{ color:var(--gold-soft); font-weight:800; font-family:'Cairo',sans-serif; width:170px; background:rgba(216,181,101,.06); }
+
+  /* جدول المقارنة المضغوط (صفحة المشكلات والبدائل) */
+  .cmp td{ padding:5px 9px !important; font-size:10.8px; line-height:1.5; }
+  .cmp .icell{ gap:6px; }
+  .cmp .icon-box{ width:26px; height:26px; }
+  .cmp .icon-box i{ width:13px; height:13px; }
+  .cmp td b{ font-size:11px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ الصفحة 1 · الغلاف ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="planet-gold" style="top:-38px; inset-inline-start:-34px;"></div>
+  <div class="planet-purple" style="top:220px; inset-inline-end:120px;"></div>
+  <div class="glow" style="width:380px;height:380px;background:#d8b565;top:-130px;inset-inline-start:-110px;"></div>
+  <div class="glow" style="width:340px;height:210px;background:#8b6fb8;bottom:0;inset-inline-end:-90px;opacity:.22;"></div>
+  <div class="pad" style="justify-content:center;align-items:center;text-align:center;">
+    <div style="border:1px solid rgba(216,181,101,.4);background:rgba(21,27,41,.85);border-radius:999px;padding:6px 18px;font-size:11.5px;color:#d9e0ec;font-weight:700;letter-spacing:1.2px;margin-bottom:2px;">
+      AKWAN · وثيقة وصف المشروع الكامل
+    </div>
+    <div style="position:relative;width:272px;height:274px;margin:30px 0 0;display:flex;align-items:center;justify-content:center;flex:none;">
+      <div style="position:absolute;inset:-46px;background:radial-gradient(circle,rgba(216,181,101,.32) 0%,rgba(139,111,184,.18) 46%,transparent 72%);border-radius:50%;"></div>
+      <div class="stars" style="inset:40px;opacity:.9;"></div>
+      <img src="akwan-emblem.png" alt="شعار أكوان — الأسطرلاب فوق الكتاب" style="width:254px;height:auto;position:relative;filter:drop-shadow(0 14px 36px rgba(0,0,0,.6)) drop-shadow(0 0 32px rgba(216,181,101,.30));">
+    </div>
+    <h1 class="disp" style="font-size:44px;font-weight:900;margin:16px 0 6px;color:var(--ink);text-shadow:0 0 36px rgba(216,181,101,.3);letter-spacing:1px;">أكـوان</h1>
+    <p style="font-size:19px;color:var(--gold);font-weight:800;margin:0 0 12px;font-family:'Cairo',sans-serif;">مساحة عالمية للأفكار والمعرفة والإبداع</p>
+    <p style="font-size:13.5px;color:var(--muted);max-width:540px;line-height:1.9;margin:0;">منظومة ويب متكاملة بواجهة عربية أولاً تدعم الإنجليزية: استديو تأليف ذكي، وغرف جماعية بالصوت والفيديو، ومكتبة رقمية وسوق كتب، ومحفظة مالية شفافة، ووكيل ذكاء اصطناعي متكامل، ونشر آمن بحقوق محفوظة — وثيقة واحدة تشرح المشكلة والفئة المستهدفة والمراحل الست والأدوار.</p>
+    <div style="display:flex;gap:22px;margin-top:28px;">
+      <div style="text-align:center;"><div class="num">6</div><div style="font-size:11px;color:var(--muted);">مراحل متكاملة</div></div>
+      <div style="width:1px;background:var(--line);"></div>
+      <div style="text-align:center;"><div class="num">22</div><div style="font-size:11px;color:var(--muted);">كتاباً بالمتجر</div></div>
+      <div style="width:1px;background:var(--line);"></div>
+      <div style="text-align:center;"><div class="num">5</div><div style="font-size:11px;color:var(--muted);">قدرات ذكاء اصطناعي</div></div>
+      <div style="width:1px;background:var(--line);"></div>
+      <div style="text-align:center;"><div class="num">2</div><div style="font-size:11px;color:var(--muted);">لغتان عربي/إنجليزي</div></div>
+    </div>
+    <div style="margin-top:30px;font-size:11.5px;color:var(--muted2);">إعداد: <b style="color:var(--gold-soft);">فريق أكوان</b> — عائشة محمد علي ناصر · طيبة بن جعة · شهد</div>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">01</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 2 · الملخص التنفيذي والمشكلة ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="glow" style="width:300px;height:300px;background:#8b3030;top:-110px;inset-inline-start:-70px;opacity:.14;"></div>
+  <div class="pad">
+    <span class="kicker"><i data-lucide="file-text"></i> الملخص التنفيذي</span>
+    <h2 class="h-title">ما هي منصة أكوان؟</h2>
+    <p class="h-sub">منصة واحدة تجمع دورة الكتابة والتعاون والنشر والأرباح — من الفكرة إلى القارئ.</p>
+    <p style="font-size:13px;line-height:1.9;color:#d9e0ec;margin:0 0 14px;">«أكوان» منظومة رقمية متكاملة موجهة أولاً للمستخدم العربي، تُبنى بتقنيات الويب الحديثة وتوحد في مكان واحد ما كان موزعاً على خمسة تطبيقات متفرقة: استديو تأليف بمحرر ذكي وفهرس آلي وتصميم أغلفة، وغرف نقاش وورش بمكالمات صوت وفيديو حقيقية عبر WebRTC مع سبورة شرح تفاعلية، ومكتبة رقمية دائمة وسوق عالمي لبيع الكتب «أكوان ماركت»، ومحفظة مالية بالإيداع والسحب والأرباح، ووكيل ذكاء اصطناعي «أكوان الأساسي» ينجز مهارات التحرير والبحث الموثق وفهم الصور والصوت، ثم نشر آمن بحقوق محفوظة ونسب ملكية معلنة. الواجهة عربية أولاً وتدعم الإنجليزية بالكامل، وكل قدرات الذكاء الاصطناعي تعمل خادمياً خلف الواجهة دون أن يرى المستخدم تعقيدها.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+      <div class="card"><h3 style="font-size:13.5px;">للمؤلف</h3><p>استديو متكامل بمحرر ذكي وفهرس وتصميم أغلفة وورشات جماعية، ثم نشر بحقوق محفوظة وأرباح تصل محفظته مباشرة بنسب معلنة.</p></div>
+      <div class="card"><h3 style="font-size:13.5px;">للقارئ</h3><p>مكتبة رقمية دائمة وسوق عالمي لبيع الكتب، مع عيّنات مجانية قبل الشراء وتقييمات وشراء مباشر بالمحفظة وقارئ مدمج.</p></div>
+    </div>
+    <span class="kicker" style="margin-top:8px;"><i data-lucide="alert-triangle"></i> المشكلة التي يحلها التطبيق</span>
+    <h2 class="h-title" style="font-size:24px;">لماذا وُجد «أكوان» أصلاً؟</h2>
+    <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px;">
+      <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
+        <div class="num" style="font-size:20px;color:#e08a7e;flex:none;">١</div>
+        <div><h3 style="font-size:13.5px;">تشتّت الأدوات التي يحتاجها الكاتب والباحث</h3><p>محرر نصوص هنا، وغرفة اجتماعات هناك، وتخزين سحابي ثالث، وتطبيق مراسلة رابع، ومنصة نشر خامسة تخصم الحقوق — كل خطوة كتابية تتطلب الانتقال بين عدة تطبيقات، وتفقد المسودة خيوطها بينها، ويضيع الوقت في التنقل بدل الكتابة، وتتوزع الملفات بلا نسخة مرجعية واحدة موثوقة.</p></div>
+      </div>
+      <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
+        <div class="num" style="font-size:20px;flex:none;">٢</div>
+        <div><h3 style="font-size:13.5px;">صعوبة مزامنة الأوقات في العمل عن بُعد</h3><p>فرق الكتابة والبحث تتوزع على مدن ومناطق زمنية وجداول مختلفة — اجتماع واحد متفق عليه يستغرق رداً ورسائل ومساءات، والنقاش الحي حول المسودة يتحول إلى سلسلة رسائل متفرقة يضيع فيها السياق ولا يبقى منه أثر موثق يعود إليه الفريق لاحقاً.</p></div>
+      </div>
+      <div class="card" style="display:flex;gap:12px;align-items:flex-start;">
+        <div class="num" style="font-size:20px;color:#b9a3e0;flex:none;">٣</div>
+        <div><h3 style="font-size:13.5px;">كثرة الأدوات وعدم اتّساقها وغموض الحقوق</h3><p>كل أداة بواجهة مختلفة وتسجيل منفصل وصلاحيات وفوترة مستقلة — النتيجة: منحنى تعلّم مرتفع وتكلفة أعلى بنتيجة أقل، وحقوق مؤلف غامضة لا يعرف الكاتب منها كم يستحق ولا متى، وصلاحيات غير متسقة تفتح ملفات خاصة على من لا يخصه.</p></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;background:linear-gradient(180deg,rgba(216,181,101,.06),rgba(216,181,101,.12));border:1px solid var(--line);border-radius:12px;padding:11px 16px;display:flex;align-items:center;gap:12px;">
+      <span style="font-family:'Cairo',sans-serif;font-weight:900;color:var(--gold-bright);font-size:14px;white-space:nowrap;">الخلاصة</span>
+      <p style="margin:0;font-size:12px;line-height:1.7;color:#d9e0ec;">أكوان يجمع دورة العمل كاملة في منظومة عربية واحدة متّسقة — فتختفي المفاصل المشتّتة، وتعود الطاقة إلى المحتوى نفسه، وتعود الحقوق إلى صاحبها.</p>
+    </div>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">02</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 4 · المشكلات والبدائل الناقصة ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="glow" style="width:300px;height:300px;background:#8b3030;top:-110px;inset-inline-start:-70px;opacity:.12;"></div>
+  <div class="glow" style="width:260px;height:160px;background:#5c3a8f;bottom:0;inset-inline-end:-60px;opacity:.14;"></div>
+  <div class="pad">
+    <span class="kicker"><i data-lucide="list-x"></i> لماذا أكوان — بالتفصيل</span>
+    <h2 class="h-title" style="font-size:26px;">جميع المشكلات التي يحلها التطبيق</h2>
+    <p class="h-sub" style="margin-bottom:10px;">ثماني مشكلات يعيشها الكاتب والباحث والناشر يومياً — يجيب عنها أكوان بمنظومة واحدة.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#e08a7e;font-weight:900;">١</span> تشتت الأدوات</h3><p style="font-size:10.5px;line-height:1.5;">الكتابة في تطبيق، والاجتماع في ثانٍ، والتخزين في ثالث، والنشر في رابع — والوقت يضيع في التنقل.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#e08a7e;font-weight:900;">٢</span> نقاش بلا أثر</h3><p style="font-size:10.5px;line-height:1.5;">النقاش حول المسودة يضيع في رسائل متفرقة بلا سجل موثق يعود إليه الفريق لاحقاً.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#b9a3e0;font-weight:900;">٣</span> صعوبة المزامنة</h3><p style="font-size:10.5px;line-height:1.5;">فرق موزعة على مناطق زمنية وجداول مختلفة تنتظر ردوداً واجتماعات لا تجتمع أبداً.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#b9a3e0;font-weight:900;">٤</span> تكلفة متكررة</h3><p style="font-size:10.5px;line-height:1.5;">اشتراكات متعددة وتسجيلات وفوترة مستقلة ومنحنى تعلم منفصل لكل أداة على حدة.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:var(--gold-bright);font-weight:900;">٥</span> حقوق غامضة</h3><p style="font-size:10.5px;line-height:1.5;">لا يعرف الكاتب كم يستحق ولا متى، والنسب غير معلنة، والأرباح تصل متأخرة أو لا تصل.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:var(--gold-bright);font-weight:900;">٦</span> العربية ثانوية</h3><p style="font-size:10.5px;line-height:1.5;">أدوات لا تفهم اتجاه RTL ولا تنسيق الكتب العربية ولا التعليق الصوتي العربي الطبيعي.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#9fb0cc;font-weight:900;">٧</span> نسخ متضاربة</h3><p style="font-size:10.5px;line-height:1.5;">ملفات متفرقة بالبريد والتخزين السحابي بلا نسخة مرجعية واحدة موثوقة للجميع.</p></div>
+      <div class="card" style="padding:6px 11px;"><h3 style="font-size:12px;margin:0 0 3px;"><span style="color:#9fb0cc;font-weight:900;">٨</span> دفع وعمولات</h3><p style="font-size:10.5px;line-height:1.5;">بوابات دفع خارجية معقدة وخصومات تقتطع من أرباح المؤلف في كل خطوة بيع.</p></div>
+    </div>
+    <span class="kicker" style="font-size:12px;"><i data-lucide="git-compare"></i> بدائل ليست مكتملة</span>
+    <h2 class="h-title" style="font-size:20px;margin-bottom:8px;">بدائل شائعة ونواقصها التي يتفوق عليها أكوان</h2>
+    <table class="icons-table cmp" style="line-height:1.5;">
+      <thead><tr><th style="width:168px;padding:6px 9px;">البديل</th><th style="width:168px;padding:6px 9px;">ما يقدمه</th><th style="padding:6px 9px;">النواقص التي يتفوق عليها أكوان</th></tr></thead>
+      <tbody style="font-size:10.8px;">
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="file-text"></i></span><b>محررات النصوص السحابية</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Google Docs · Microsoft Word</span></td>
+          <td>كتابة وتحرير ومشاركة ملفات فورية.</td>
+          <td>لا غرف صوت أو فيديو ولا سبورة مشتركة محفوظة، الفهرس الآلي ودعم الكتب العربية ثانوي، ولا نشر بحقوق محفوظة ولا أرباح ولا وكيل ذكي.</td>
+        </tr>
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="video"></i></span><b>منصات الاجتماعات</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Zoom · Google Meet</span></td>
+          <td>مكالمات ومشاركة شاشة وتسجيل.</td>
+          <td>السبورة مؤقتة تضيع بجلسة، لا صلاحيات مخصصة لفرق التأليف ولا غرف اختبار محكّمة، والمكالمات منفصلة تماماً عن مسودة العمل ومحررها.</td>
+        </tr>
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="message-square"></i></span><b>تطبيقات المجتمعات</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Discord · Slack</span></td>
+          <td>دردشة وقنوات ومجتمعات نشطة.</td>
+          <td>النقاش مبعثر بلا مستند مرجعي واحد، لا محفظة أو أرباح أو مكتبة أو سوق، ولا أي أداة تأليف أو نشر أصلاً.</td>
+        </tr>
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="book-open"></i></span><b>منصات النشر التفاعلية</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Wattpad</span></td>
+          <td>نشر الفصول وقراءتها مجاناً.</td>
+          <td>أدوات تأليف بدائية بلا فهرس أو أغلفة، نسب ملكية وأرباح غير معلنة بلا محفظة سحب، ولا ورشات تحرير جماعية ولا بحث موثق.</td>
+        </tr>
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="library"></i></span><b>مديرات المراجع</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Zotero · Mendeley</span></td>
+          <td>تنظيم الاستشهادات الأكاديمية.</td>
+          <td>منفصلة تماماً عن الكتابة والنشر، لا تعاون حي ولا سبورة ولا غرف، والمراجع لا تندمج تلقائياً داخل المسودة نفسها ببحث موثق.</td>
+        </tr>
+        <tr>
+          <td><div class="icell"><span class="icon-box"><i data-lucide="graduation-cap"></i></span><b>منصات التعليم</b></div><span style="display:block;color:#9fb0cc;font-size:9.5px;margin-top:3px;">Google Classroom · Moodle</span></td>
+          <td>واجبات ودورات واختبارات إلكترونية.</td>
+          <td>لا غرف اجتماعات بسبورة محفوظة خادمياً، واختبارات بلا قيود نزاهة صوتية، ولا ربط بمسار النشر والأرباح بعد إتمام الدراسة.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:9px;background:linear-gradient(180deg,rgba(216,181,101,.06),rgba(216,181,101,.12));border:1px solid var(--line);border-radius:12px;padding:8px 13px;display:flex;align-items:center;gap:10px;">
+      <span style="font-family:'Cairo',sans-serif;font-weight:900;color:var(--gold-bright);font-size:13px;white-space:nowrap;">الفارق الجوهري</span>
+      <p style="margin:0;font-size:11px;line-height:1.6;color:#d9e0ec;">البدائل تقدم قطعة واحدة من دورة العمل ثم تتوقف — أكوان يقدم الدورة كاملة: تأليف وتعاون حي ومكتبة ومحفظة ووكيل ذكي ونشر بحقوق محفوظة، في منظومة عربية واحدة متّسقة.</p>
+    </div>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">03</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 4 · الفئة المستهدفة ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="glow" style="width:300px;height:300px;background:#2f7e4f;top:-110px;inset-inline-end:-70px;opacity:.14;"></div>
+  <div class="pad">
+    <span class="kicker"><i data-lucide="users"></i> لمن بُنيت أكوان؟</span>
+    <h2 class="h-title">الفئة المستهدفة من التطبيق</h2>
+    <p class="h-sub">كل من يكتب أو يبحث أو يعلّم أو يترجم أو ينشر — يجد في أكوان أدواته مجمّعة في مكان واحد.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+      <div class="card"><h3 style="font-size:14px;">الكتاب والمؤلفون</h3><p>رواة وقصاصون وصنّاع محتوى: يكتبون في استديو متكامل بمحرر ذكي وفهرس آلي وتصميم أغلفة، وينشرون بحقوق محفوظة وأرباح واضحة تصل محفظتهم مباشرة بعد كل عملية بيع.</p></div>
+      <div class="card"><h3 style="font-size:14px;">الباحثون والأكاديميون</h3><p>يراجعون المراجع ويكتبون الأوراق بأدوات الاستشهاد والنقد المنهجي، ويسيرون فرق البحث في غرف عمل جماعية بالصوت والفيديو والسبورة، ويعتمدون على البحث الموثق في الوكيل الذكي.</p></div>
+      <div class="card"><h3 style="font-size:14px;">فرق التحرير والناشرون</h3><p>دور النشر والمكتبات: تدير المسودات والمراجعات والإصدارات والنسخ المتعددة، مع نسب ملكية معلنة وسجل نسخ شفاف قبل وبعد النشر وبلا بريد متبادل.</p></div>
+      <div class="card"><h3 style="font-size:14px;">طلبة الدراسات العليا</h3><p>رسائل ماجستير ودكتوراه: كتابة منظمة بمشرف في ورشة دورية، ومكتبة مراجع دائمة، ووكيل يساعدهم في البحث الموثق والصياغة دون أن يكتب نيابة عنهم في الامتحانات.</p></div>
+      <div class="card"><h3 style="font-size:14px;">المترجمون والمحررون اللغويون</h3><p>يعملون على نصوص الطرف الآخر داخل نفس المنصة: ملفات مشتركة وتعليقات موضعية وسجل نسخ، فلا نسخ مبعثرة ولا إصدارات متضاربة في البريد أو التخزين السحابي.</p></div>
+      <div class="card"><h3 style="font-size:14px;">المدرّبون وصنّاع الدورات</h3><p>غرف تعليم واجتماعات وسبورة شرح تفاعلية، وغرف اختبار محكمّة بشروط صارمة يتوقف فيها الوكيل الذكي عن الإجابة أثناء الامتحان ويقيّد مسار الصوت.</p></div>
+    </div>
+    <div style="margin-top:12px;display:flex;flex-wrap:wrap;">
+      <span class="chip"><b>أندية القراءة</b> والورشات الأدبية</span>
+      <span class="chip"><b>المستشارون البحثيون</b> ومراكز الأدلة</span>
+      <span class="chip"><b>القائمون على المحتوى</b> المؤسسي والموسوعي</span>
+      <span class="chip">كل من يعمل <b>عن بُعد</b> على نص مشترك</span>
+    </div>
+    <img class="shot" src="presentation/assets-v2/shot-02b-home-clean.png" style="width:100%;margin-top:14px;" alt="الرئيسية">
+    <p class="cap">الرئيسية بعد تسجيل الدخول — بوابة موحّدة لكل أقسام المنصة الستة</p>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">04</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 5 · المرحلة 1 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="pen-tool"></i> المرحلة الأولى من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">استديو التأليف والكتابة</h2>
+    <p class="h-sub">قلب المنصة للكاتب — من الفكرة إلى مسودة منسّقة جاهزة للنشر.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>ينشئ الكاتب <b>مشروعاً من أربعة أنواع</b>: كتاب، مخطوط بحثي، محاضرة، بروشور — فيبني الاستديو هيكل فصوله تلقائياً دون إعداد يدوي، ويظهر المشروع فوراً في لوحة المشاريع بحالته وتقدمه.</li>
+      <li><span class="n">2</span>يكتب داخل <b>محرر ذكي</b> يصحح الصياغة ويقترح تحسينات فورية ويحفظ العمل تلقائياً مع كل تعديل، مع دعم كامل للكتابة بالعربية والإنجليزية في المسودة نفسها.</li>
+      <li><span class="n">3</span>يولّد <b>فهرس المحتويات آلياً</b> من العناوين، وينتقل بين الفصول بنقرة واحدة من الفهرس، ويحدّث ترقيم الصفحات مع كل تغيير دون تدخل الكاتب.</li>
+      <li><span class="n">4</span>يصمم <b>غلاف الكتاب</b> بأدوات تخطيط وخطوط وألوان جاهزة، أو يولّده بالذكاء الاصطناعي من وصف قصير يكتبه المؤلف بلغته الطبيعية.</li>
+      <li><span class="n">5</span>يفتح <b>ورشة تنسيق وتأليف جماعية</b> فيتعاون الفريق على المسودة نفسها لحظة بلحظة مع سبورة مشتركة ومشاركة ملفات وتعليقات موضعية.</li>
+      <li><span class="n">6</span>يصدّر العمل النهائي <b>بضغطة زر</b> بصيغتي DOCX وPDF جاهزتين للنشر أو للطباعة، مع الحفاظ الكامل على التنسيق والفهرس والأغلفة.</li>
+    </ul>
+    <img class="shot shot-fit" src="presentation/assets-v2/shot-03-studio.png" style="margin-bottom:4px;" alt="استديو التأليف">
+    <p class="cap">استديو التأليف والكتابة — المشاريع والورشات الجماعية</p>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="layout-dashboard"></i></span><b>لوحة الاستديو</b></div></td><td>مركز إدارة كل المشاريع: الكتب والمخطوطات والمحاضرات والبروشورات بحالاتها.</td><td><s>من القائمة الجانبية:</s> <u>«استديو التأليف والكتابة»</u> — أو زر «ابدأ من الاستديو» من الرئيسية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="book-plus"></i></span><b>كتاب جديد</b></div></td><td>إنشاء مشروع جديد من الأنواع الأربعة وفتح معالج الإعداد.</td><td><s>زر</s> <u>«إنشاء مشروع جديد»</u> أعلى لوحة الاستديو، ثم اختيار النوع المطلوب.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="pen-line"></i></span><b>المحرر والإخراج</b></div></td><td>الكتابة والتحرير الذكي والفهرس والتصدير إلى DOCX/PDF.</td><td><s>أيقونة القلم</s> <u>«المحرر والإخراج»</u> من قائمة الاستديو الجانبية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="palette"></i></span><b>الغلاف والتخطيط</b></div></td><td>تصميم غلاف الكتاب وإخراج الصفحات قبل النشر.</td><td><s>أيقونة اللوحة</s> <u>«الغلاف والتخطيط»</u> من قائمة الاستديو، وتُحفظ على المشروع مباشرة.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">05</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 6 · المرحلة 2 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="messages-square"></i> المرحلة الثانية من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">الغرف والنقاشات وبيئة الاجتماع</h2>
+    <p class="h-sub">تعاون حي بالصوت والفيديو والسبورة — كل الأدوات داخل بيئة واحدة كاملة الشاشة.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>يستكشف المستخدم <b>دليل الغرف</b> ببطاقات معاد تصميمها تعرض حالة الغرفة وخدماتها وأعضاءها وعدد المتصلين الآن قبل الدخول إليها، فلا يفاجأ بما خلفه.</li>
+      <li><span class="n">2</span>يدخل وفق <b>بوابة كل غرفة</b>: مفتاح انضمام يُشارك كرمز، أو طلب انضمام يوافق عليه المالك، أو دعوة مباشرة باسم عضو محدد.</li>
+      <li><span class="n">3</span>تفتح <b>بيئة الاجتماع كاملة الشاشة</b> بالصوت والفيديو مع منصة متحدث نشط بالقياس الصوتي الفعلي، وتوزيع شبكي قابل للعرض الكامل بأي ترتيب.</li>
+      <li><span class="n">4</span>يتواصل عبر <b>الدردشة العائمة</b> بعدّاد غير المقروء، ويرفع يده، ويتشارك شاشته — والصلاحيات يمنحها مالك الغرفة من لوحة الصلاحيات المتخصصة.</li>
+      <li><span class="n">5</span>يفتح <b>قائمة «المزيد» العلوية العائمة</b>: المكان الموحد لكل أدوات الغرفة — المشاركون والمستندات ومساحة الكتابة ومشاركة الشاشة والصلاحيات والتسجيل — دون مغادرة المكالمة.</li>
+      <li><span class="n">6</span>يشرح على <b>سبورة تفاعلية مشتركة</b> لكل الغرف عدا غرف الاختبار: نفس محرك سبورة الاستديو، حفظ خادمي يُستعاد في الزيارات، وبث لحظي لكل المتصلين فور الحفظ.</li>
+    </ul>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;">
+      <div><img class="shot" src="presentation/assets-v2/shot-06-call-env.png" style="width:100%;" alt="بيئة الاجتماع"><p class="cap">بيئة الاجتماع الكاملة — شريط تحكم حقيقي</p></div>
+      <div><img class="shot" src="presentation/assets-v2/shot-07-more-menu.png" style="width:100%;" alt="قائمة المزيد"><p class="cap">قائمة «المزيد» العلوية العائمة</p></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="messages-square"></i></span><b>الغرف والنقاشات</b></div></td><td>مركز واحد لاستكشاف الغرف وإنشائها وإدارتها.</td><td><s>زر</s> <u>«ورشات وغرف جماعية»</u> من الرئيسية، أو أيقونة الغرف من القائمة الجانبية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="mic"></i></span><b>الميكروفون والكاميرا</b></div></td><td>كتم حقيقي يوقف مسار الصوت والصورة فعلياً مع مؤشرات حالة صادقة.</td><td><s>زرّا</s> <u>الميكروفون والكاميرا</u> في شريط التحكم أسفل بيئة الاجتماع.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="message-circle"></i></span><b>الدردشة العائمة</b></div></td><td>رسائل لحظية داخل المكالمة بعدّاد غير المقروء.</td><td><s>زر</s> <u>الدردشة</u> في شريط التحكم — تفتح نافذة عائمة دون مغادرة المكالمة.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="ellipsis"></i></span><b>قائمة «المزيد»</b></div></td><td>المشاركون، المستندات والملفات، مساحة الكتابة، مشاركة الشاشة، رفع اليد، الصلاحيات، التسجيل.</td><td><s>زر</s> <u>⋯ العائم أعلى الشاشة</u> — كل لوحة تُفتح داخل البيئة نفسها.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">06</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 7 · المرحلة 3 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="store"></i> المرحلة الثالثة من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">المكتبة الرقمية وأكوان ماركت</h2>
+    <p class="h-sub">من عرض الكتاب إلى قراءته — سوق عالمي ومكتبة دائمة في مكان واحد.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>يتصفح القارئ <b>أكوان ماركت</b> لبيع الكتب بالأسعار والتقييمات وعدد النسخ المتاح لكل عنوان، مع بطاقة متقدمة تعرض المؤلف وتصنيف الكتاب وملخصه.</li>
+      <li><span class="n">2</span>يقرأ <b>عيّنة مجانية</b> من أي كتاب قبل الشراء ليتأكد من المحتوى والأسلوب، فالقرار يتم على المضمون لا على الغلاف فقط.</li>
+      <li><span class="n">3</span>يشتري <b>مباشرة بمحفظته</b> داخل المنصة دون بوابات دفع خارجية أو تسجيل منفصل — العملية تكتمل بضغطة واحدة والكتاب يصل مكتبته فوراً.</li>
+      <li><span class="n">4</span>يحتفظ بمشترياته في <b>«مكتبتي» الدائمة</b> ويقرأها في قارئ أكوان المدمج في أي وقت وعلى أي جهاز، بلا انتهاء صلاحية ولا اتصال دائم.</li>
+      <li><span class="n">5</span>يتابع <b>«الأكثر مبيعاً»</b> وينقّي النتائج بالتصنيف واللغة والسعر ووسوم الفئات المخصصة، ويجد الجديد في السوق قبل الآخرين.</li>
+      <li><span class="n">6</span>ينشر الكاتب أعماله للبيع فيصل إلى القرّاء في أي مكان، بأرباح شفافة معلنة تنقل لمحفظته تلقائياً بعد كل عملية بيع.</li>
+    </ul>
+    <img class="shot shot-fit" src="presentation/assets-v2/shot-10-market.png" style="margin-bottom:4px;" alt="أكوان ماركت">
+    <p class="cap">أكوان ماركت — الأكثر مبيعاً وفلاتر الفئات واللغة والسعر</p>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="store"></i></span><b>المكتبة والمتجر</b></div></td><td>فتح السوق والمكتبة الشخصية معاً.</td><td><s>أيقونة المتجر</s> من القائمة الجانبية، أو زر <u>«استكشف المتجر»</u> من الرئيسية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="trending-up"></i></span><b>الأكثر مبيعاً</b></div></td><td>ترتيب الكتب حسب المبيعات الفعلية.</td><td><s>تبويب</s> <u>«الأكثر مبيعاً»</u> أعلى المتجر بجوار «أعمل الكتب».</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="shopping-bag"></i></span><b>مشترياتي وأجهزتي</b></div></td><td>مكتبتك الدائمة وقراءتها وإدارة أجهزتك.</td><td><s>من قائمة</s> <u>«المكتبة والمتجر»</u> الجانبية — تفتح المكتبة الشخصية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="compass"></i></span><b>استكشاف الباحثين والكتب</b></div></td><td>اكتشاف أعمال وأشخاص جدد في مجالك.</td><td><s>أيقونة البوصلة</s> <u>«استكشاف الباحثين والكتب»</u> من قائمة المكتبة.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">07</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 8 · المرحلة 4 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="wallet"></i> المرحلة الرابعة من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">المحفظة والمعاملات</h2>
+    <p class="h-sub">رصيد واضح وأرباح شفافة وسحوبات مباشرة — كل العمليات المالية في لوحة واحدة.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>يرى المستخدم <b>رصيده المتاح</b> بالريال السعودي مع عملات السحب المدعومة على لوحة واحدة، وبطاقات منفصلة للإيداع والسحب والأرباح والمكافآت.</li>
+      <li><span class="n">2</span>يتابع <b>نظرة عامة محدثة لحظياً</b> على إجمالي الإيداع والسحب والأرباح والمكافآت، فلا حاجة لحساب يدوي أو جداول خارجية.</li>
+      <li><span class="n">3</span>ينفّذ <b>الإيداع عبر مزودي الدفع</b> المعتمدين بعملات متعددة، ويتابع حالة كل عملية من لحظة التحويل حتى اعتمادها.</li>
+      <li><span class="n">4</span>يسحب أرباحه <b>مباشرة بعد التحقق برقم PIN</b> محمي على جهازه، فيصل المبلغ إلى وسيلته المربوطة دون وسطاء ولا رسوم خفية.</li>
+      <li><span class="n">5</span>يراجع كل حركة مالية في <b>سجل الاستلام والإخراج</b> مع إمكانية تصدير الكشف للفحص والمراجعة الخارجية.</li>
+      <li><span class="n">6</span>تُربط كل عملية شراء أو اشتراك <b>بحصة أرباح صريحة للكاتب</b> تظهر قبل إتمام الدفع حفظاً لحقوقه، وبنسبة معلنة سلفاً.</li>
+    </ul>
+    <img class="shot shot-fit" src="presentation/assets-v2/shot-11-wallet.png" style="margin-bottom:4px;" alt="المحفظة">
+    <p class="cap">محفظة أكوان — الرصيد والأرباح ومزودو الدفع والسحوبات</p>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="wallet"></i></span><b>المحفظة والمعاملات</b></div></td><td>فتح لوحة الرصيد والعمليات المالية كاملة.</td><td><s>أيقونة المحفظة</s> من القائمة الجانبية — تفتح نظرة المحفظة العامة.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="banknote"></i></span><b>المالية والسحوبات</b></div></td><td>الإيداع والسحب والتقارير المالية التفصيلية.</td><td><s>أول عنصر</s> <u>«المالية والسحوبات»</u> في قائمة المحفظة الجانبية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="receipt-text"></i></span><b>قائمة مشترياتي</b></div></td><td>فواتير كل عملية بحالتها ومبلغها وتاريخها.</td><td><s>عنصر</s> <u>«قائمة مشترياتي»</u> في قائمة المحفظة الجانبية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="lock"></i></span><b>فتح المحفظة</b></div></td><td>حماية العمليات برقم PIN مرتبط بجهاز المستخدم.</td><td><s>زر</s> <u>«فتح المحفظة»</u> أعلى اللوحة — يتطلب الرقم السري في كل جلسة.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">08</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 9 · المرحلة 5 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="bot"></i> المرحلة الخامسة من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">أكوان الأساسي — الوكيل الذكي</h2>
+    <p class="h-sub">وكيل واحد بكامل القدرات يعمل خلف الواجهة: تحرير، بحث موثّق، صوت، وفهم صور.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>يجيب الوكيل أسئلة الكاتب <b>عن مسودته</b> ويقترح عناوين وفصولاً وأفكاراً جاهزة للتكملة، مع ذاكرة محادثة تنتقل بين الجلسات.</li>
+      <li><span class="n">2</span>يجري <b>بحثاً موثقاً بالاستشهادات</b> فيدعم الباحث الأكاديمي بمراجع حقيقية قابلة للنقل إلى الورقة البحثية مباشرة.</li>
+      <li><span class="n">3</span>يفهم <b>الصور المرفوعة</b> ويستخرج منها نصوصاً وجداول يضعها مباشرة في المسودة — من صورة صفحة إلى نص قابل للتحرير.</li>
+      <li><span class="n">4</span>يحوّل <b>النص إلى كلام عربي طبيعي والكلام إلى نص</b> للمحاضرات والمراجعة الصوتية وسماع المسودة بدل قراءتها.</li>
+      <li><span class="n">5</span>يولّد <b>أغلفة الكتب بالذكاء الاصطناعي</b> من وصف قصير يكتبه المؤلف بلغته، وتُحفظ النتيجة على الغلاف مباشرة.</li>
+      <li><span class="n">6</span>تُدار كل قدراته عبر <b>مهارات تظهر بأيقوناتها داخل نافذته العائمة</b> دون مغادرة الصفحة — وكل الذكاء يعمل خادمياً ولا يتدخل في غرف الاختبار أثناء الامتحان.</li>
+    </ul>
+    <img class="shot shot-fit" src="presentation/assets-v2/shot-12-agent.png" style="margin-bottom:4px;" alt="وكيل أكوان الأساسي">
+    <p class="cap">نافذة أكوان الأساسي العائمة — محادثة ذكية من أي شاشة</p>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="bot"></i></span><b>وكيل أكوان الأساسي</b></div></td><td>فتح نافذة المحادثة الذكية من أي مكان في المنصة.</td><td><s>الزر العائم</s> أسفل الشاشة في أي قسم — أو زر <u>«جرّب أكوان الأساسي»</u> من الرئيسية.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="sparkles"></i></span><b>المهارات الذكية</b></div></td><td>تحرير، بحث، تحليل، تلخيص، توليد أغلفة.</td><td><s>تُختار تلقائياً حسب طلبك</s> أو من <u>قائمة المهارات</u> داخل نافذة الوكيل.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="paperclip"></i></span><b>إرفاق ملف أو صورة</b></div></td><td>فهم الصور وملفات الاستديو داخل المحادثة.</td><td><s>زرّا الإرفاق</s> <u>«إرفاق ملف» و«إرفاق صورة»</u> داخل نافذة الوكيل.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="audio-lines"></i></span><b>الصوت</b></div></td><td>نص إلى كلام عربي طبيعي، وكلام إلى نص مكتوب.</td><td><s>مهارة الصوت</s> داخل النافذة العائمة — تسجيل صوتي أو تحويل النص.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">09</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 10 · المرحلة 6 ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="pad">
+    <span class="badge-stage"><i data-lucide="shield-check"></i> المرحلة السادسة من ست</span>
+    <h2 class="h-title" style="margin-top:8px;">النشر والحقوق والأرباح</h2>
+    <p class="h-sub">نشر آمن بحقوق محفوظة ونسب ملكية معلنة وأرباح موثقة تصل محفظة المؤلف.</p>
+    <ul class="stages" style="margin-bottom:12px;">
+      <li><span class="n">1</span>ينشر المؤلف كتابه <b>بحقوق محفوظة</b> تُوثق لحظة النشر في سجل حقوق المنصة، فيصبح للعمل سجل ملكية واضح وقابل للاستشهاد.</li>
+      <li><span class="n">2</span>يحدد <b>نسب الملكية</b> بين المتعاونين قبل النشر — كاتب أصيل، مراجع، مصمم غلاف — فتظهر النسب شفافة على صفحة الكتاب للجميع.</li>
+      <li><span class="n">3</span>يتابع <b>أرباح كل نسخة مباعة</b> من لوحة النشر والتقارير محدثة بالعمولات والخصومات، حتى يعرف بالضبط كم استحق ومتى.</li>
+      <li><span class="n">4</span>يدير <b>تراخيص كل كتاب</b> من صفحة «حقوق وتراخيص الكتاب»: أنواع الاستخدام المسموح، وعدد النسخ، وشروط إعادة البيع إن وجدت.</li>
+      <li><span class="n">5</span>يدّعي حقوقه عند أي انتهاك عبر <b>نموذج دعوى بأدلة مرفقة</b> ومتابعة حالة الدعوى خطوة بخطوة حتى القرار، داخل المنصة نفسها.</li>
+      <li><span class="n">6</span>تسير الأرباح إلى <b>المحفظة مباشرة</b> بعد كل عملية بيع، مع تقارير جاهزة للتصدير والمراجعة والسحب الفوري.</li>
+    </ul>
+    <img class="shot shot-fit" src="presentation/assets-v2/shot-13-rights.png" style="margin-bottom:4px;" alt="حقوق المؤلفين والشراكة">
+    <p class="cap">حقوق المؤلفين والشراكة — سجل الكتب المحفوظة والدعاوى</p>
+    <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px;">
+      <span style="color:var(--gold-bright);font-size:17px;">←</span>
+      <span style="font-family:'Cairo',sans-serif;font-weight:800;color:#cfc3e2;font-size:13px;">الأيقونات في الواجهة — عملها وكيفية استخدامها</span>
+    </div>
+    <table class="icons-table">
+      <tr><th style="width:120px;">الأيقونة</th><th>عملها</th><th>كيفية استخدامها</th></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="shield-check"></i></span><b>حقوق المؤلفين والشراكة</b></div></td><td>سجل الحقوق المحفوظة والدعاوى والوثائق.</td><td><s>قسم الحقوق</s> من القائمة الجانبية — يفتح سجل الكتب المحفوظة ونموذج الدعوى.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="book-marked"></i></span><b>حقوق وتراخيص الكتاب</b></div></td><td>إدارة ترخيص كل كتاب ونسب ملكيته.</td><td><s>عنصر</s> <u>«حقوق وتراخيص الكتاب»</u> من قائمة «المكتبة والمتجر».</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="coins"></i></span><b>الأرباح والسحوبات</b></div></td><td>نقل أرباح البيع للمحفظة بنسب معلنة.</td><td><s>لوحة النشر والتقارير</s> ثم <u>المحفظة</u> لتنفيذ السحب مباشرة.</td></tr>
+      <tr><td><div class="icell"><span class="icon-box"><i data-lucide="file-check"></i></span><b>وثائق الإثبات</b></div></td><td>رفع أدلة الدعوى ومتابعة حالتها.</td><td><s>داخل صفحة الدعوى</s> في قسم الحقوق — إرفاق الملفات وبيان الانتهاك.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">10</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 11 · التقنيات والميزات ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="glow" style="width:300px;height:180px;background:#d8b565;bottom:0;inset-inline-start:-80px;"></div>
+  <div class="pad">
+    <span class="kicker"><i data-lucide="settings-2"></i> خلف الواجهة</span>
+    <h2 class="h-title">ميزات مميزة والتقنيات المستخدمة</h2>
+    <p class="h-sub">ما يميّز أكوان تقنياً — وعلى أي أساس بُني.</p>
+    <span class="kicker" style="font-size:12px;margin-top:4px;"><i data-lucide="star"></i> ميزات الغرف المميزة</span>
+    <table class="kv" style="margin:8px 0 14px;">
+      <tr><td>شاشة ما قبل الانضمام — ثم بيئة كاملة</td><td>اختبار الميكروفون والكاميرا واختيار أجهزة الإدخال والإخراج، وتتجدد قوائم الأجهزة فور توصيل أي جهاز جديد، ثم تفتح بيئة الاجتماع كاملة الشاشة مباشرة.</td></tr>
+      <tr><td>تحكم حقيقي بمستوى المسار</td><td>الكتم يوقف المسار فعلياً (track.enabled / replaceTrack) لا مجرد إشارة — ومؤشرات الحالة صادقة تعكس الواقع، وقوائم الأجهزة تتجدد لحظياً.</td></tr>
+      <tr><td>توزيع تلقائي للصلاحيات</td><td>أول ما يضغط المالك زر الاتصال توزع صلاحيات المكالمة تلقائياً على الأعضاء مع سجل خادمي موثق، وأيقونة الصلاحيات للمالك والطاقم في الترويسة.</td></tr>
+      <tr><td>سبورة مشتركة بنفس المحرك</td><td>سبورة الشرح متاحة لكل الغرف عدا غرف الاختبار — نفس محرك سبورة الاستديو، حفظ خادمي يستعاد في الزيارات اللاحقة، وبث لحظي لكل المتصلين.</td></tr>
+      <tr><td>غرف اختبار محكمّة</td><td>لا سبورة، مسار صوتي مقيّد، والوكيل الذكي يتوقف عن الإجابة أثناء الامتحان — بيئة عادلة للاختبارات الحقيقية.</td></tr>
+      <tr><td>نقل ملكية تلقائي آمن</td><td>عند انقطاع المالك تُنقل ملكية الغرفة تلقائياً، وعند عودته تظهر لافتة استعادة آمنة تعيد له الدور دون تعارض.</td></tr>
+    </table>
+    <span class="kicker" style="font-size:12px;"><i data-lucide="cpu"></i> التقنيات المستخدمة</span>
+    <table class="kv" style="margin-top:8px;">
+      <tr><td>الواجهة</td><td>Next.js 16 (App Router) + TypeScript 5 صارم + Tailwind CSS 4 + shadcn/ui (New York) + أيقونات Lucide + Framer Motion.</td></tr>
+      <tr><td>قاعدة البيانات</td><td>Prisma ORM + SQLite — مخطط واحد واضح يخدم كل الأقسام من المستخدمين إلى الفواتير.</td></tr>
+      <tr><td>اللحظية</td><td>socket.io — خدمة إشارات مستقلة للدردشة والحضور والسبورة، تُوجَّه عبر بوابة Caddy الموحدة.</td></tr>
+      <tr><td>المكالمات</td><td>WebRTC للصوت والفيديو مع تحكم فعلي في المسارات وقياس صوتي للمتحدث النشط.</td></tr>
+      <tr><td>الذكاء الاصطناعي</td><td>خادمي حصراً عبر z-ai-web-dev-sdk: تحرير، بحث موثق، نص إلى كلام عربي، كلام إلى نص، فهم صور، توليد أغلفة.</td></tr>
+      <tr><td>الأمان</td><td>تحقق هاتف، جلسات موقعة، تشفير رسائل، صلاحيات متدرجة، PIN للمحفظة، وسجل تدقيق خادمي.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>أكوان AKWAN — وصف المشروع الكامل</span><span class="pageno">11</span></div>
+</section>
+
+<!-- ═══════════ الصفحة 12 · الفريق والخاتمة ═══════════ -->
+<section class="page">
+  <div class="stars"></div>
+  <div class="planet-gold" style="width:100px;height:100px;top:-30px;inset-inline-start:-26px;"></div>
+  <div class="planet-purple" style="bottom:170px; inset-inline-end:70px;"></div>
+  <div class="glow" style="width:320px;height:320px;background:#d8b565;top:-110px;inset-inline-start:-80px;"></div>
+  <div class="pad">
+    <span class="kicker"><i data-lucide="users"></i> من خلف المنصة</span>
+    <h2 class="h-title">فريق أكوان</h2>
+    <p class="h-sub">ثلاث عضوات يقُدن المشروع من الفكرة إلى العرض — بناءً وتطويراً وتقديماً.</p>
+    <div style="display:grid;grid-template-columns:1fr;gap:12px;margin-top:8px;">
+      <div class="card" style="display:flex;gap:16px;align-items:center;border-color:rgba(255,210,48,.45);">
+        <div style="flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,210,48,.22),rgba(216,181,101,.06));border:1.5px solid rgba(255,210,48,.6);">
+          <i data-lucide="crown" style="width:26px;height:26px;color:var(--gold-bright);"></i>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="font-size:17px;color:var(--ink);margin:0;">عائشة محمد علي ناصر</h3>
+            <span class="badge-stage" style="font-size:10px;"><i data-lucide="star"></i> قائدة الفريق</span>
+          </div>
+          <p style="margin-top:5px;">المسؤولة عن <u style="color:var(--gold-soft);text-decoration:none;font-weight:700;">بناء التطبيق وتصميمه</u> — قيادة الإنجاز وتنفيذ الواجهات واعتماد الهوية البصرية الكونية، ومتابعة جودة كل مرحلة حتى الإخراج النهائي.</p>
+        </div>
+      </div>
+      <div class="card" style="display:flex;gap:16px;align-items:center;border-color:rgba(139,111,184,.45);">
+        <div style="flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(139,111,184,.22),rgba(139,111,184,.06));border:1.5px solid rgba(139,111,184,.6);">
+          <i data-lucide="code-2" style="width:26px;height:26px;color:#c9b3e8;"></i>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="font-size:17px;color:var(--ink);margin:0;">طيبة بن جعة</h3>
+            <span class="chip" style="font-size:10px;border-color:rgba(139,111,184,.5);"><b>التطوير والمخرجات</b></span>
+          </div>
+          <p style="margin-top:5px;">المسؤولة عن <u style="color:#c9b3e8;text-decoration:none;font-weight:700;">تطوير البرنامج وتحديد مخرجاته</u> — بناء الوظائف وضبط الجودة، وتحديد مخرجات كل مرحلة من المراحل الست حتى التسليم الكامل.</p>
+        </div>
+      </div>
+      <div class="card" style="display:flex;gap:16px;align-items:center;border-color:rgba(216,181,101,.4);">
+        <div style="flex:none;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(216,181,101,.2),rgba(216,181,101,.05));border:1.5px solid rgba(216,181,101,.55);">
+          <i data-lucide="presentation" style="width:26px;height:26px;color:var(--gold-soft);"></i>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="font-size:17px;color:var(--ink);margin:0;">شهد</h3>
+            <span class="chip" style="font-size:10px;"><b>التقديم والعروض</b></span>
+          </div>
+          <p style="margin-top:5px;">المسؤولة عن <u style="color:var(--gold-soft);text-decoration:none;font-weight:700;">تقديم البرنامج وعروضاته</u> — إعداد العروض التقديمية والفيديو التوضيحي، وعرض المنصة أمام الجمهور والمقيّمين بلغة واضحة ومقنعة.</p>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:26px;background:linear-gradient(180deg,rgba(216,181,101,.06),rgba(216,181,101,.12));border:1px solid var(--line);border-radius:12px;padding:18px 22px;text-align:center;">
+      <div style="font-family:'Cairo',sans-serif;font-weight:900;color:var(--gold-bright);font-size:19px;margin-bottom:6px;">أكوان — حيث تبدأ الفكرة رحلتها إلى الكتاب</div>
+      <p style="margin:0;font-size:12.5px;line-height:1.8;color:var(--muted);">ست مراحل متكاملة تحوّل المسودة إلى عمل منشور بحقوق محفوظة: تأليف ذكي، وغرف تعاون حي، ومكتبة وسوق عالمي، ومحفظة شفافة، ووكيل ذكي، ونشر آمن — بواجهة عربية أولاً. فريق أكوان يسعدكم بأسئلتكم.</p>
+    </div>
+  </div>
+  <div class="foot"><span><b>فريق أكوان:</b> عائشة محمد علي ناصر · طيبة بن جعة · شهد</span><span class="pageno">12</span></div>
+</section>
+
+<script>
+  if (window.lucide) { lucide.createIcons(); }
+</script>
+</body>
+</html>
